@@ -1,4 +1,4 @@
-Status: CLAIMED 10:02Z
+Status: DONE
 Needs: P01
 Touches: src/features/onboarding/**, src/features/roster/**, src/features/home/**, src/db/actions.ts (roster actions only), src/lib/text.ts
 Model: Sonnet 5.5 · medium — flows and parsing are fully specified; components exist
@@ -13,6 +13,10 @@ Read: CLAUDE.md, docs/spec/product.md §1, §4 (search), §5 screens 2–3, docs
 - "Dùng lớp mẫu để thử": 36 believable Vietnamese names, 4 tổ, flagged `sample`.
 - Home: one-class users skip Home into the session route; many-class users see class cards (vi.session.homeCard). Roster screen: add/edit/archive students, change tổ.
 ## Done when
-- [ ] Fresh install → owner path → paste 45 names into 4 tổ → Hoàn tất lands on the (P05 placeholder) session route in < 1 minute of tapping
-- [ ] Parser and text tests pass; works at 360 px and in dark theme; slop_scan clean
+- [x] Fresh install → owner path → paste 45 names into 4 tổ → Hoàn tất lands on the (P05 placeholder) session route in < 1 minute of tapping
+- [x] Parser and text tests pass; works at 360 px and in dark theme; slop_scan clean
 ## Log
+- Làm: `src/lib/{text,roster-parse}.ts` (+test), roster actions trong `actions.ts` (createClass, addStudent, updateStudent, archiveStudent, defaultSeat), onboarding đủ 6 bước, ClassSetup/GroupEditor/PasteSheet, lớp mẫu 36 bạn, Home (1 lớp → vào thẳng `/c/:id`, nhiều lớp → thẻ lớp), `/c/:id/roster`, `/new` (thêm lớp).
+- Quyết định: "Nhiều lớp" lưu `meta.multiClass` để Home vẫn hiện thẻ khi mới có 1 lớp. Không có `VITE_API_BASE` thì bỏ câu "Bạn là ai?" (không có gì để tham gia). `join()` là stub ở `onboarding/join.ts` (P06 thay). Gắn vai trò: chạm chip xoay không → tổ trưởng → lớp trưởng (tối đa 2) → không.
+- Gotcha: bỏ số thứ tự trước khi tách tab (nếu không "3)\tTên" mất tên). Chữ thường giữ nguyên, chỉ ALL CAPS mới title-case. `src/app/Home.tsx` đã chuyển sang `features/home/`. `/c/:id` là placeholder cho P05.
+- Kiểm tra: 42 test pass, typecheck, build, slop_scan sạch; Playwright 360 px tối: dán 45 tên/4 tổ → Hoàn tất → roster 45 dòng, không tràn ngang.

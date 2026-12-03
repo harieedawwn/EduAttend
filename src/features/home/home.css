@@ -1,0 +1,4 @@
+.card-row { min-height: 64px; color: inherit; text-decoration: none; }
+.card-row .cname { font-size: var(--fs-lg); display: block; overflow-wrap: anywhere; }
+.add-class { margin-top: var(--s5); text-decoration: none; }
+.sess-count { margin: 0; color: var(--ink-2); }

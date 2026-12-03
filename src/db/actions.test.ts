@@ -26,3 +26,32 @@ describe('setMark', () => {
     expect(b.hlc > a.hlc).toBe(true);
   });
 });
+
+describe('roster actions', () => {
+  it('createClass: tổ N = dãy N, roster order, queues ops', async () => {
+    const { createClass } = await import('./actions');
+    const people = Array.from({ length: 45 }, (_, i) => ({ name: `  Nguyễn  Phạm Hoàng Bảo Ngọc ${i} `, group: (i % 4) + 1 }));
+    const cls = await createClass('10A1', { groups: 4 }, people);
+    const st = await db.students.where('classId').equals(cls.id).toArray();
+    expect(st).toHaveLength(45);
+    const g1 = st.filter((s) => s.group === 1).sort((a, b) => a.order - b.order);
+    expect(g1[0]!.seat).toEqual({ col: 0, row: 0, pos: 0 });
+    expect(g1[1]!.seat).toEqual({ col: 0, row: 0, pos: 1 });
+    expect(g1[2]!.seat).toEqual({ col: 0, row: 1, pos: 0 });
+    expect(st[0]!.name).not.toMatch(/\s{2}/);
+    expect(cls.settings.desksPerColumn).toBe(6);
+    expect(await db.outbox.count()).toBe(46);
+  });
+  it('update / archive write ops and move seats on tổ change', async () => {
+    const { createClass, updateStudent, archiveStudent, addStudent } = await import('./actions');
+    const cls = await createClass('A', { groups: 2 }, [{ name: 'An Bình', group: 1 }, { name: 'Cao Dũng', group: 2 }]);
+    const [a] = await db.students.where('classId').equals(cls.id).filter((s) => s.group === 1).toArray();
+    await updateStudent(a!.id, { group: 2, roleTag: 'to_truong' });
+    expect(await db.students.get(a!.id)).toMatchObject({ group: 2, roleTag: 'to_truong', seat: { col: 1, row: 0, pos: 1 } });
+    await archiveStudent(a!.id);
+    expect((await db.students.get(a!.id))!.archived).toBe(true);
+    const n = await addStudent(cls.id, 'Em Hà', 1);
+    expect(n.seat).toEqual({ col: 0, row: 0, pos: 0 });
+    expect(await db.outbox.count()).toBeGreaterThan(5);
+  });
+});

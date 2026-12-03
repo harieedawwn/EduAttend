@@ -1,0 +1,9 @@
+.roster { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.roster .input[type="search"] { margin-bottom: var(--s2); }
+.r-total { color: var(--ink-2); font-size: var(--fs-sm); }
+.r-h { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-md); font-weight: 600; margin-top: var(--s5); }
+.r-c { color: var(--ink-2); font-size: var(--fs-sm); }
+.r-row { width: 100%; text-align: left; min-height: 56px; }
+.r-name { display: block; overflow-wrap: anywhere; }
+.r-tag { flex: none; font-size: var(--fs-xs); font-weight: 700; padding: 2px var(--s2); border-radius: var(--r-xs); background: color-mix(in oklch, var(--wood) 30%, var(--surface)); color: var(--wood-ink); }
+.r-empty { color: var(--ink-2); margin: var(--s2) 0; }
