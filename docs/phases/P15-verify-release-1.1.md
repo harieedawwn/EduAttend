@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T13:31Z
 Needs: P11, P12, P13, P14
 Touches: anything needed for fixes; package.json version, CHANGELOG.md, docs/TESTING.md
 Model: Sonnet 5.5 · high — verify pass before 1.1.0
