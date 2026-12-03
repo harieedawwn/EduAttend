@@ -14,5 +14,5 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwind()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD__: JSON.stringify(build) },
-  test: { environment: 'jsdom', globals: true, setupFiles: ['src/test/setup.ts'], css: false },
+  test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'jsdom', globals: true, setupFiles: ['src/test/setup.ts'], css: false },
 });

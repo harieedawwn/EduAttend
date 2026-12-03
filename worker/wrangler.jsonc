@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eduattend-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "eduattend" }],
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": false }],
+  "observability": { "enabled": true }
+}
