@@ -1,4 +1,11 @@
-# Design — locked direction
+# Design
+
+> **v2 in progress (P13):** the wood/chalkboard concept below is being replaced by "Giấy và mực" (cream paper, blue ink, red signature) from `docs/design/tokens-v2.css`, preview `docs/preview/palette.html`. Where this file mentions wood, chalkboard or green, P13 rewrites it.
+
+## Palette
+User pick: _pending — default `muc` (Mực xanh)_. Options: `muc`, `son` (Dấu son, red primary), `trang` (Trắng tinh). All three ship as a Settings choice; the pick is the default.
+
+# (v1 notes below)
 
 Visual reference that already works: `docs/preview/index.html` (open it in a browser; it is the taste gate the user saw). Tokens: `src/styles/tokens.css`. Copy: `src/constants/vi.ts`. Load the art-direction and web-ui-multidevice skills for any UI phase.
 
