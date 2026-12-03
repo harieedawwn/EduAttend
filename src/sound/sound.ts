@@ -21,7 +21,8 @@ export class Sound {
   muted = false;
   volume = 0.8;
   /** which recorded variant each sound uses, e.g. { tap: 'tap-a' } */
-  pick: Record<SoundName, string> = { tap: 'tap-a', select: 'select-a', toggle: 'toggle-a', undo: 'undo-a', commit: 'commit-a', scanOk: 'scanOk-a', scanErr: 'scanErr-a' };
+  // Chosen by the manager 2026-12-03 (user delegated the pick), reasons in docs/DESIGN.md#sound
+  pick: Record<SoundName, string> = { tap: 'tap-b', select: 'select-a', toggle: 'toggle-a', undo: 'undo-a', commit: 'commit-a', scanOk: 'scanOk-b', scanErr: 'scanErr-a' };
 
   constructor(private load: Loader = defaultLoader) {}
 

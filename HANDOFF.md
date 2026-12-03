@@ -14,8 +14,8 @@ User (Vietnamese, prefers short Vietnamese replies, tables for comparisons, act 
 
 ## Decisions (see notes.md table): no vaul/exceljs/Konsta/KV; per-mark rows + LWW + server seq; P-256 keys in IndexedDB; printed QR cards; web build on Pages; Capgo manual OTA; electron-updater.
 
-## Waiting on the user
-Cloudflare secrets, Android keystore secrets (docs/SETUP.md), sound picks.
+## Setup status (verified 2026-12-03 by the check-setup workflow)
+All 6 secrets set, keystore opens with its alias/password, Worker live at https://eduattend-api.eduattend.workers.dev (D1 auto-provisioned), Pages live. Sounds picked (DESIGN.md §Sound). P01–P03 DONE.
 
 ## Next
 Run the executor prompt (in the manager's reply) in Claude Code: P01 ∥ P02, then P03 ∥ P04, P05, P06, P07 ∥ P08, P09.

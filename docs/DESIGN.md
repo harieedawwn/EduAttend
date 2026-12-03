@@ -53,7 +53,15 @@ Real CC0 Foley (Kenney) mixed by `tools/sfx/mix.py`, files in `public/sfx/`, pla
 | valid scan | `scanOk` | light impact |
 | invalid/expired scan | `scanErr` | warning notification |
 | switches, segmented view change, reason chip | `toggle` | none |
-Silent: scrolling, typing, navigation, opening/closing sheets by drag, toasts. Settings: sound on by default, vibration on by default (Android). Play on `click` (not pointerdown — scrolling would trigger it). User picks: _(none yet — all `-a`)_.
+Silent: scrolling, typing, navigation, opening/closing sheets by drag, toasts. Settings: sound on by default, vibration on by default (Android). Play on `click` (not pointerdown — scrolling would trigger it). Picks (user delegated, decided 2026-12-03 — keep unless the user asks):
+| Sound | File | Why |
+|---|---|---|
+| tap | `tap-b` | paper card + a book-on-desk body: the deepest wood of the three, and the sound heard most, so it carries the "gỗ trầm" character |
+| select | `select-a` | a short slide then the card lands: reads as "filed this student", clearly different from tap |
+| undo | `undo-a` | a slide with no landing: taking the card back, lighter than anything that commits |
+| commit | `commit-a` | the register closing on the desk: literally "chốt sổ", the one weighty moment |
+| scanOk | `scanOk-b` | the lightest, brightest card tap: heard 40+ times in a row while scanning, so it must not tire the ear |
+| scanErr, toggle | `-a` (only option) | |
 
 ## Copy
 All text in `src/constants/vi.ts`. Plain standard Vietnamese, sentence case, no period on headings, no hint text under buttons, no IT words (`Đồng bộ` only in Settings; in the UI it's `Chờ có mạng` / `Gửi ngay`). Dates `03/12/2026`, times `07:18`, weekday `thứ Năm`.
