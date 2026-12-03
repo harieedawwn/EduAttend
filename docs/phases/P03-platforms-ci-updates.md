@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T09:17Z
 Needs: P01
 Touches: android/**, electron/**, capacitor.config.ts, electron-builder.yml, build/**, public/ota/**, public/manifest*, src/platform/** (except env.ts), .github/workflows/deploy.yml, .github/workflows/release.yml, CHANGELOG.md
 Model: Sonnet 5.5 · high — CI and native config fail in non-obvious ways; self-checking pays off
