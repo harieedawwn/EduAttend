@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 10:02Z
 Needs: P01
 Touches: src/features/onboarding/**, src/features/roster/**, src/features/home/**, src/db/actions.ts (roster actions only), src/lib/text.ts
 Model: Sonnet 5.5 · medium — flows and parsing are fully specified; components exist
