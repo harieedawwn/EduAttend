@@ -1,4 +1,4 @@
-/* EduAttend tokens v2 — concept "Giấy và mực": the icon's cream paper, blue ink and red drop.
+/* EduAttend tokens v2 (user pick 2026-12-03: son = Dấu son, the default) — concept "Giấy và mực": the icon's cream paper, blue ink and red drop.
    Palettes: data-palette = muc (blue ink leads, red only as the signature dot/stamp) | son (red seal leads) | trang (cool white, blue).
    Each has light and dark (data-theme). Colours in OKLCH; neutrals tinted toward the ink hue. */
 :root{
@@ -53,15 +53,16 @@
 }
 [data-palette="son"][data-theme="dark"]{
   color-scheme:dark;
-  --bg:oklch(.18 .015 40);--surface:oklch(.22 .018 40);--surface-2:oklch(.265 .02 40);
-  --ink:oklch(.95 .01 70);--ink-2:oklch(.76 .02 40);--line:oklch(.95 .01 70/.11);--scrim:oklch(.08 .02 40/.55);--shadow:none;
-  --brand:oklch(.68 .17 32);--brand-press:oklch(.62 .17 32);--on-brand:oklch(.17 .03 30);--focus:oklch(.72 .14 262);
-  --accent:oklch(.72 .14 262);--accent-soft:oklch(.3 .06 262);
-  --desk:oklch(.245 .025 40);--seat:oklch(.29 .022 40);
-  --late-bg:oklch(.33 .06 75);--late-fg:oklch(.9 .09 85);
-  --ex-bg:oklch(.32 .06 264);--ex-fg:oklch(.88 .07 264);
-  --unex-bg:oklch(.33 .08 25);--unex-fg:oklch(.88 .08 25);
-  --flag:oklch(.68 .17 32);
+  /* softened: warm graphite instead of red-black, coral instead of deep red */
+  --bg:oklch(.245 .01 50);--surface:oklch(.285 .011 50);--surface-2:oklch(.325 .012 50);
+  --ink:oklch(.95 .008 70);--ink-2:oklch(.79 .015 50);--line:oklch(.95 .008 70/.1);--scrim:oklch(.1 .01 50/.5);--shadow:none;
+  --brand:oklch(.75 .12 33);--brand-press:oklch(.7 .12 33);--on-brand:oklch(.22 .03 30);--focus:oklch(.78 .09 255);
+  --accent:oklch(.78 .09 255);--accent-soft:oklch(.34 .04 255);
+  --desk:oklch(.27 .011 50);--seat:oklch(.315 .012 50);
+  --late-bg:oklch(.38 .05 78);--late-fg:oklch(.92 .07 85);
+  --ex-bg:oklch(.37 .045 260);--ex-fg:oklch(.91 .05 255);
+  --unex-bg:oklch(.385 .06 30);--unex-fg:oklch(.92 .06 30);
+  --flag:oklch(.75 .12 33);
 }
 /* ---------- TRẮNG: cool white, blue, neutral greys; red only as the dot ---------- */
 [data-palette="trang"]{

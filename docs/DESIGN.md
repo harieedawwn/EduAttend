@@ -3,7 +3,7 @@
 > **v2 in progress (P13):** the wood/chalkboard concept below is being replaced by "Giấy và mực" (cream paper, blue ink, red signature) from `docs/design/tokens-v2.css`, preview `docs/preview/palette.html`. Where this file mentions wood, chalkboard or green, P13 rewrites it.
 
 ## Palette
-User pick: _pending — default `muc` (Mực xanh)_. Options: `muc`, `son` (Dấu son, red primary), `trang` (Trắng tinh). All three ship as a Settings choice; the pick is the default.
+User pick (2026-12-03): **`son` — Dấu son** is the default: red-seal primary, blue for selection/focus. Its dark theme was softened on request (warm graphite `oklch(.245 .01 50)`, coral primary `oklch(.75 .12 33)`); never go back to red-on-black. `muc` and `trang` stay as Settings options.
 
 # (v1 notes below)
 

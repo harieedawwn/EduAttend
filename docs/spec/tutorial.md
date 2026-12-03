@@ -11,7 +11,13 @@ Goal: a teacher who never read anything understands the app in under 40 seconds,
 - Each card: a live demo in a phone-shaped frame (≈ 60 % of the height), then a title (≤ 6 words, 22 px) and one sentence (16 px). No paragraphs, no bullet lists, no "Mẹo".
 
 ## The demos are real UI, not videos
-Each demo renders the real components (`SeatMap`, `MarkSheet`, `Toast`, `Stamp`, `Count`…) with a tiny fake class, inside a scaled frame (`transform: scale()` from a 390 px design width; `pointer-events: none`). A deterministic script drives it: a list of `{ at: ms, do: () => ... }` steps on a loop (3.5–5 s, 600 ms pause, restart) plus a "finger" dot (36 px, `--ink` 20 % with a 2 px ring) that moves with `--ease-move` and presses with scale .85. Why: no GIF/Lottie files to go stale or blur, always matches the current design and theme, works offline, ~0 KB. Sounds are muted inside demos.
+Each demo renders the real components (`SeatMap`, `MarkSheet`, `Toast`, `Stamp`, `Count`…) with a tiny fake class, inside a scaled frame (`transform: scale()` from a 390 px design width; `pointer-events: none`). A deterministic script drives it: a list of `{ at: ms, do: () => ... }` steps on a loop (3.5–5 s, 600 ms pause, restart). Sounds are muted inside demos. Why: no GIF/Lottie files to go stale or blur, always matches the current design and theme, works offline, ~0 KB.
+
+### The pointer (user's asset — do not redraw)
+- Use `assets/guide/hand-cursor.svg` exactly: the user's pixel-art hand (reference `hand-cursor-reference-by-user.png`), already converted cell-for-cell to a 24×23 SVG with `shape-rendering: crispEdges`. Render it at an integer multiple of its grid (48 px wide = 2 px per cell; 72 px on ≥ 900 px) so pixels stay sharp; `image-rendering: pixelated` if it is ever rasterised. Hotspot = fingertip top centre, grid (8.5, 0) → offset the element so that point lands on the target. Soft drop shadow `drop-shadow(0 2px 3px oklch(0 0 0 / .25))`.
+- Motion feels like a real, decisive mouse: **move** 260–340 ms with `cubic-bezier(.2,.8,.2,1)` (fast start, gentle stop, no overshoot), short 60–90 ms settle before clicking; **click** = press `scale(.86)` in 70 ms (`ease-out`) then release to 1 in 120 ms (`cubic-bezier(.34,1.56,.64,1)`), and at the press instant a click ring at the hotspot (24 px circle, 2 px `--brand` stroke, scale .4 → 1.6, opacity .5 → 0, 320 ms `ease-out`). The UI reacts on the press frame, like a real click. Between cards the pointer glides from its last position, it never jumps.
+- No hand-drawn illustrations, mascots or decorative shapes anywhere in the guide: only the real UI, the user's cursor, lucide icons and text.
+
 - Only the visible card runs (IntersectionObserver); hidden tab pauses (`visibilitychange`).
 - `prefers-reduced-motion`: no finger, no loop — the card shows its final state.
 - A demo that throws must not break the guide: wrap each in an error boundary that falls back to a static final-state render.

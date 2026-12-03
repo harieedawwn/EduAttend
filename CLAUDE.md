@@ -25,6 +25,7 @@ Attendance app for Vietnamese schools: default-present seat map, 1–2 taps per 
 - Files ≤ ~300 lines, one purpose each. TypeScript strict, no `any` without a comment saying why.
 - Don't add: exceljs, vaul, Konsta UI, KV, face recognition, `REQUEST_INSTALL_PACKAGES`, analytics, any network call at startup other than sync/update checks.
 - Test with real messy data: 45 students, long names with full diacritics ("Nguyễn Phạm Hoàng Bảo Ngọc"), duplicates, a 360 px wide screen, dark theme, airplane mode.
+- Never hand-draw artwork (icons, illustrations, mascots, cursors) in code: use the user's assets in `assets/`, lucide icons, or real UI. The user has rejected AI-drawn art repeatedly.
 - Secrets never in the repo. The web build must work with `VITE_API_BASE` empty.
 
 ## Workflow
