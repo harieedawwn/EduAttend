@@ -107,6 +107,18 @@ describe('sync between devices', () => {
     await m.engine.syncClass(id, true);
     expect([...server.marks.values()].map((r) => r.v.studentId)).toEqual([mine.id]);
     expect(await m.schema.db.outbox.count()).toBe(0);
+    // bugs-1.0 #4: the refused op is kept for the user, not deleted silently
+    const failed = await m.schema.db.failedOps.toArray();
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ kind: 'mark', reason: expect.any(String) });
+    // "Thử lại" puts it back in the outbox, "Bỏ" forgets it
+    await m.actions.retryFailedOps(id);
+    expect(await m.schema.db.failedOps.count()).toBe(0);
+    expect(await m.schema.db.outbox.count()).toBe(1);
+    await m.engine.syncClass(id, true);
+    expect(await m.schema.db.failedOps.count()).toBe(1);
+    await m.actions.discardFailedOps(id);
+    expect(await m.schema.db.failedOps.count()).toBe(0);
   });
 
   it('a revoked device is told so, stops syncing, and keeps its local data', async () => {

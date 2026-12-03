@@ -57,7 +57,9 @@ export class FakeServer {
       if (!(owner || me.role === 'class' || (me.role === 'group' && s.group === me.group))) return 'forbidden';
       this.upsert(this.marks, `${op.mark.sessionId}|${op.mark.studentId}`, op.mark);
     } else if (op.kind === 'session') {
-      if (!(owner || me.role === 'class')) return 'forbidden';
+      // like the Worker: a tổ trưởng may open a session that doesn't exist yet, never change one
+      if (!(owner || me.role === 'class') && !(me.role === 'group' && op.session.status === 'open')) return 'forbidden';
+      if (me.role === 'group' && this.sessions.has(op.session.id)) return null;
       this.upsert(this.sessions, op.session.id, op.session);
     } else if (op.kind === 'groupDone') {
       if (!(owner || me.role === 'class' || me.group === op.groupDone.group)) return 'forbidden';

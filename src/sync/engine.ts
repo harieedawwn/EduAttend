@@ -43,7 +43,7 @@ async function run(classId: string, force: boolean): Promise<void> {
       } catch (e) {
         // A 400 means some op is malformed. Narrow the chunk until the poison op is alone, then drop it.
         if (e instanceof ApiError && e.status === 400 && ops.length) {
-          if (ops.length === 1) { await dropOp(ops[0]!.opId); fails.set(classId, { fails: 0, nextAt: 0, chunk: CHUNK }); continue; }
+          if (ops.length === 1) { await dropOp(ops[0]!.opId, e.code); fails.set(classId, { fails: 0, nextAt: 0, chunk: CHUNK }); continue; }
           fails.set(classId, { fails: 0, nextAt: 0, chunk: Math.max(1, Math.floor(ops.length / 2)) });
           continue;
         }

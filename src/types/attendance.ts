@@ -118,6 +118,9 @@ export type Op =
   | { opId: string; classId: Id; createdAt: number; kind: 'student'; student: Student }
   | { opId: string; classId: Id; createdAt: number; kind: 'class'; cls: Pick<Class, 'id' | 'name' | 'settings' | 'hlc'> };
 
+/** An op the server refused; kept so the user can retry or drop it (bugs-1.0 #4). */
+export type FailedOp = Op & { reason: string };
+
 export interface SyncRequest { cursor: number; ops: Op[] }
 export interface SyncResponse {
   cursor: number;

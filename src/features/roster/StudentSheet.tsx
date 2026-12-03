@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { vi } from '../../constants/vi';
 import { Button, Field, Segmented, Sheet } from '../../ui';
 import { addStudent, archiveStudent, updateStudent } from '../../db/actions';
+import { NAME_MAX } from '../../lib/text';
 import type { Student } from '../../types/attendance';
 
 type Tag = 'none' | 'to_truong' | 'lop_truong';
@@ -29,7 +30,7 @@ export function StudentSheet({ classId, groups, student, onClose, onArchived }: 
   ];
   return (
     <Sheet open={student !== null} onClose={onClose} title={isNew ? vi.roster.add : vi.common.edit}>
-      <Field label={vi.roster.name} value={name} placeholder={vi.roster.namePh} maxLength={80} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
+      <Field label={vi.roster.name} value={name} placeholder={vi.roster.namePh} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
       <div className="field"><span className="lbl">{vi.roster.group}</span>
         <Segmented label={vi.roster.group} value={String(group)} options={Array.from({ length: groups }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))} onChange={(v) => setGroup(Number(v))} /></div>
       {!isNew && <div className="field"><span className="lbl">{vi.roster.role}</span><Segmented label={vi.roster.role} value={tag} options={tags} onChange={setTag} /></div>}

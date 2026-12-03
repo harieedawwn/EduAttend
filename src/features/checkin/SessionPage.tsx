@@ -87,7 +87,7 @@ export function SessionPage() {
       return;
     }
     if (!s) return;
-    if (closed && role !== 'owner' && role !== 'class') { toast.show(vi.session.lockedToast); return; }
+    if (closed) { toast.show(vi.session.lockedToast); return; } // every role: edit needs "Mở lại" (bugs-1.0 #2)
     sound.play('tap'); haptic('light');
     toast.hide();
     setOpenId(s.id);

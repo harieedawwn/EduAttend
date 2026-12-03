@@ -85,3 +85,40 @@ describe('session actions', () => {
     expect((await db.students.get(st[2]!.id))!.seat).toEqual({ col: 0, row: 0, pos: 0 });
   });
 });
+
+describe('closed sessions are locked (bugs-1.0 #2)', () => {
+  it('markStudent refuses while closed; reopen allows it; closing again keeps who closed', async () => {
+    const { markStudent, closeSession, reopenSession } = await import('./actions');
+    const i = { sessionId: 'C1:2026-12-03:S', studentId: 'S1', classId: 'C1', date: '2026-12-03', slot: 'S' as const, mode: 'tap' as const };
+    expect(await markStudent({ ...i, status: 'abs_ex' })).not.toBeNull();
+    await closeSession('C1', '2026-12-03', 'S', 'tap', 'owner1');
+    expect(await markStudent({ ...i, status: 'abs_unex', by: 'class1' })).toBeNull();
+    expect((await db.marks.get([i.sessionId, 'S1']))!.status).toBe('abs_ex');
+    await reopenSession(i.sessionId);
+    expect(await markStudent({ ...i, status: 'abs_unex', by: 'class1' })).not.toBeNull();
+    await closeSession('C1', '2026-12-03', 'S', 'tap', 'class1');
+    expect(await db.sessions.get(i.sessionId)).toMatchObject({ status: 'closed', closedBy: 'class1' });
+    expect((await db.marks.get([i.sessionId, 'S1']))!).toMatchObject({ status: 'abs_unex', by: 'class1' });
+  });
+});
+
+describe('limits and settings (bugs-1.0 #3, #4)', () => {
+  it('names are cut to 100 characters, class names to 40', async () => {
+    const { createClass, addStudent } = await import('./actions');
+    const cls = await createClass('L'.repeat(60), {}, [{ name: 'Nguyễn '.repeat(30), group: 1 }]);
+    expect(cls.name.length).toBeLessThanOrEqual(40);
+    expect((await db.students.where('classId').equals(cls.id).first())!.name.length).toBeLessThanOrEqual(100);
+    expect((await addStudent(cls.id, 'Đặng '.repeat(40), 1)).name.length).toBeLessThanOrEqual(100);
+  });
+  it('updateClassSettings changes mainSlot and queues a class op; removeClassFromDevice clears everything local', async () => {
+    const { createClass, updateClassSettings, removeClassFromDevice, markStudent } = await import('./actions');
+    const cls = await createClass('10A1', {}, [{ name: 'An Bình', group: 1 }]);
+    await updateClassSettings(cls.id, { mainSlot: 'C' });
+    expect((await db.classes.get(cls.id))!.settings.mainSlot).toBe('C');
+    expect((await db.outbox.toArray()).some((o) => o.kind === 'class' && o.cls.settings.mainSlot === 'C')).toBe(true);
+    const s = (await db.students.where('classId').equals(cls.id).first())!;
+    await markStudent({ sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S', mode: 'tap', studentId: s.id, status: 'abs_ex' });
+    await removeClassFromDevice(cls.id);
+    for (const t of [db.classes, db.students, db.sessions, db.marks, db.outbox]) expect(await t.count()).toBe(0);
+  });
+});

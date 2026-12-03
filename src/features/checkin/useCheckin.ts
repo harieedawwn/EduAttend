@@ -4,7 +4,7 @@ import { db } from '../../db/schema';
 import { sessionId } from '../../db/ids';
 import { useLive } from '../home/useClasses';
 import { attention, yearStartOf, type Flag } from '../../lib/attention';
-import { shortName } from '../../lib/text';
+import { shortNames } from '../../lib/text';
 import type { GroupDone, LocalClass, Mark, Session, Slot, Student } from '../../types/attendance';
 
 export interface CheckinData {
@@ -34,8 +34,9 @@ export function useCheckin(classId: string, date: string, slot: Slot): CheckinDa
   }, [classId, date]);
 
   const short = useMemo(() => {
-    const all = (students ?? []).map((s) => s.name);
-    return new Map((students ?? []).map((s) => [s.id, shortName(s.name, all)]));
+    const list = students ?? [];
+    const names = shortNames(list.map((s) => s.name));
+    return new Map(list.map((s, i) => [s.id, names[i]!]));
   }, [students]);
 
   const flags = useMemo(() => {

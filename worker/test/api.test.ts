@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { api, hlc, invite, joinAs, markOp, rid, setup, sid, sync } from './helpers';
+import { corsHeaders } from '../src/http';
+import { api, hlc, invite, joinAs, makeClass, markOp, rid, setup, sid, sync } from './helpers';
 
 async function jwk() {
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
@@ -14,6 +15,22 @@ describe('basics', () => {
     const bad = await api('GET', '/api/health', undefined, undefined, { origin: 'https://evil.example' });
     expect(bad.status).toBe(200);
     expect((await api('GET', '/api/nope')).status).toBe(404);
+  });
+
+  it('CORS allows any local dev port but not look-alike hosts (bugs-1.0)', () => {
+    const allowed = (origin: string) => 'Access-Control-Allow-Origin' in corsHeaders(origin);
+    expect(allowed('http://localhost:4173')).toBe(true);
+    expect(allowed('http://127.0.0.1:5199')).toBe(true);
+    expect(allowed('http://localhost.evil.example')).toBe(false);
+    expect(allowed('https://localhost:4173')).toBe(false);
+  });
+
+  it('POST /classes explains a too-long student name in Vietnamese (bugs-1.0 #4)', async () => {
+    const c = makeClass(3);
+    c.students[1]!.name = 'A'.repeat(101);
+    const r = await api('POST', '/api/classes', { cls: c.cls, students: c.students });
+    expect(r.status).toBe(400);
+    expect(r.body.message).toMatch(/100 ký tự/);
   });
 
   it('create class → owner token works, full snapshot, Vietnamese error messages', async () => {

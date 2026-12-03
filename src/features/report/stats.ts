@@ -1,6 +1,7 @@
 // Month statistics for the report screen and the workbook. Pure: no DB access.
 import { isAbsent, isLate, type LocalClass, type LocalDate, type Mark, type Session, type Student } from '../../types/attendance';
 import { yearStartOf } from '../../lib/attention';
+import { countedSessions } from '../../lib/mainSession';
 
 export interface MonthRow {
   student: Student;
@@ -17,7 +18,7 @@ export interface MonthStats {
   year: number;
   month: number; // 1..12
   days: number;
-  /** closed main-slot sessions of the month, by date */
+  /** counted sessions of the month (one buổi per day, see lib/mainSession), by date */
   sessions: Session[];
   rows: MonthRow[];
 }
@@ -40,9 +41,9 @@ export function monthStats(i: StatsInput): MonthStats {
   const days = daysInMonth(i.year, i.month);
   const from = dateOf(i.year, i.month, 1);
   const to = dateOf(i.year, i.month, days);
-  const main = i.sessions.filter((s) => s.status === 'closed' && s.slot === mainSlot && s.date <= to);
+  const main = countedSessions(i.sessions, mainSlot).filter((s) => s.date <= to);
   const ids = new Set(main.map((s) => s.id));
-  const sessions = main.filter((s) => s.date >= from).sort((a, b) => a.date.localeCompare(b.date));
+  const sessions = main.filter((s) => s.date >= from);
   const yearFrom = yearStartOf(to, schoolYearStart);
   const rows = new Map<string, MonthRow>(i.students.map((s) => [s.id, { student: s, byDate: new Map(), excused: 0, unexcused: 0, late: 0, year: 0 }]));
   for (const m of i.marks) {

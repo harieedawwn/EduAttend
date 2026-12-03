@@ -27,8 +27,11 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173', // dev
 ]);
 
+/** Any port on localhost / 127.0.0.1: local dev and tests only, no real user lives there. */
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
+
 export function corsHeaders(origin: string | null): Record<string, string> {
-  if (!origin || !ALLOWED_ORIGINS.has(origin)) return {};
+  if (!origin || !(ALLOWED_ORIGINS.has(origin) || LOCAL_ORIGIN.test(origin))) return {};
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',

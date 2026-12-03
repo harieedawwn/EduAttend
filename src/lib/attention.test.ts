@@ -30,10 +30,10 @@ describe('unexcused twice in a row', () => {
     expect(r.has('B')).toBe(false);
     expect(r.has('C')).toBe(false);
   });
-  it('ignores open sessions and other slots', () => {
+  it('ignores open sessions and tiết sessions', () => {
     const r = attention(base({
-      sessions: [sess('2026-12-02'), sess('2026-12-03', 'open'), sess('2026-12-03', 'closed', 'C')],
-      marks: [mark('2026-12-02', 'A', 'abs_unex'), mark('2026-12-03', 'A', 'abs_unex'), mark('2026-12-03', 'A', 'abs_unex', 'C')],
+      sessions: [sess('2026-12-02'), sess('2026-12-03', 'open'), sess('2026-12-03', 'closed', 'T1')],
+      marks: [mark('2026-12-02', 'A', 'abs_unex'), mark('2026-12-03', 'A', 'abs_unex'), mark('2026-12-03', 'A', 'abs_unex', 'T1')],
     }));
     expect(r.has('A')).toBe(false);
   });
@@ -71,5 +71,12 @@ describe('year count', () => {
     const ds = Array.from({ length: 40 }, (_, k) => `2026-0${k < 20 ? 7 : 8}-${String((k % 20) + 1).padStart(2, '0')}`);
     const r = attention(base({ sessions: ds.map((d) => sess(d)), marks: ds.map((d) => mark(d, 'A', 'abs_ex')) }));
     expect(r.has('A')).toBe(false);
+  });
+  it('a closed afternoon counts when the morning is not closed', () => {
+    const r = attention(base({
+      sessions: [sess('2026-12-02'), sess('2026-12-03', 'open'), sess('2026-12-03', 'closed', 'C')],
+      marks: [mark('2026-12-02', 'A', 'abs_unex'), mark('2026-12-03', 'A', 'abs_unex', 'C')],
+    }));
+    expect(r.get('A')?.[0]?.text).toBe('Vắng không phép 2 buổi liền');
   });
 });

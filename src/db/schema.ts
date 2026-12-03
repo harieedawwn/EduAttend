@@ -1,6 +1,6 @@
 // Dexie schema, data.md §2. Database `eduattend`, version 1.
 import Dexie, { type Table } from 'dexie';
-import type { GroupDone, LocalClass, Mark, Member, Op, Session, Student } from '../types/attendance';
+import type { FailedOp, GroupDone, LocalClass, Mark, Member, Op, Session, Student } from '../types/attendance';
 
 export interface MetaRow { key: string; value: unknown }
 
@@ -12,6 +12,7 @@ export class EduDB extends Dexie {
   marks!: Table<Mark, [string, string]>;
   groupsDone!: Table<GroupDone, [string, number]>;
   outbox!: Table<Op, string>;
+  failedOps!: Table<FailedOp, string>;
   meta!: Table<MetaRow, string>;
 
   constructor(name = 'eduattend') {
@@ -26,6 +27,8 @@ export class EduDB extends Dexie {
       outbox: 'opId, classId, createdAt',
       meta: 'key',
     });
+    // v2 (bugs-1.0 #4): ops the server refused wait here until the user retries or drops them
+    this.version(2).stores({ failedOps: 'opId, classId' });
   }
 }
 

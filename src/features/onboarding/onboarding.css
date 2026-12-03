@@ -15,3 +15,4 @@
 .foot-n { flex: 1; font-weight: 600; }
 .foot .btn { min-width: 140px; }
 .err { margin: 0; color: var(--unex-fg); font-weight: 600; }
+.paste-cut { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }

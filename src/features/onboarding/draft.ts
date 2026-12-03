@@ -1,6 +1,6 @@
 // Draft of the class being set up (pure functions, tested).
 import type { NewStudent } from '../../db/actions';
-import { titleCaseVi, isAllCaps } from '../../lib/text';
+import { NAME_MAX, caseName } from '../../lib/text';
 
 export interface DraftRow { key: string; name: string }
 export interface Draft {
@@ -29,7 +29,7 @@ export function setGroups(d: Draft, groups: number): Draft {
 export function addNames(d: Draft, group: number, names: string[]): Draft {
   const lists = [...d.lists];
   const cur = (lists[group - 1] ?? []).filter((r) => r.name.trim());
-  lists[group - 1] = [...cur, ...names.map((x) => newRow(isAllCaps(x) ? titleCaseVi(x) : x))];
+  lists[group - 1] = [...cur, ...names.map((x) => newRow(caseName(x).slice(0, NAME_MAX)))];
   return { ...d, lists };
 }
 

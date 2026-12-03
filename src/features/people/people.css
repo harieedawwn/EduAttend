@@ -7,3 +7,4 @@
 .pp-me { color: var(--ink-2); font-size: var(--fs-sm); }
 .pp-off { opacity: 0.55; }
 .pp-lost { color: var(--danger, var(--ink)); font-weight: 600; }
+.pill-btn { border: 0; cursor: pointer; }

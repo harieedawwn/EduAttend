@@ -1,10 +1,11 @@
 // Attention signals (product.md §7), computed on device from closed main sessions. Pure: no DB access.
 import { vi } from '../constants/vi';
+import { countedSessions } from './mainSession';
 import { isAbsent, isLate, type Level, type LocalDate, type Mark, type Session } from '../types/attendance';
 
 export interface Flag { text: string; severe: boolean }
 export interface AttentionInput {
-  /** closed sessions of the class's main slot; open sessions and other slots are ignored */
+  /** all sessions of the class; only the counted buổi per day is used (lib/mainSession) */
   sessions: Session[];
   marks: Mark[];
   level: Level;
@@ -36,7 +37,7 @@ export function isoWeek(today: LocalDate): [LocalDate, LocalDate] {
 
 /** studentId → flags (most important first). Students without flags are absent from the map. */
 export function attention(i: AttentionInput): Map<string, Flag[]> {
-  const closed = i.sessions.filter((s) => s.status === 'closed' && s.slot === i.mainSlot && s.date <= i.today).sort((a, b) => a.date.localeCompare(b.date));
+  const closed = countedSessions(i.sessions, i.mainSlot).filter((s) => s.date <= i.today);
   const ids = new Set(closed.map((s) => s.id));
   const bySession = new Map<string, Map<string, Mark>>();
   for (const m of i.marks) {

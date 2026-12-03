@@ -1,6 +1,6 @@
 // Roster import (docs/spec/excel.md §3): paste text or first text column of .xlsx/.csv.
 import { unzipSync, strFromU8 } from 'fflate';
-import { isAllCaps, titleCaseVi } from './text';
+import { NAME_MAX, caseName } from './text';
 
 const HEADER = /^(stt|họ và tên|ho va ten|họ tên|ho ten)$/i;
 const NUMBERING = /^\s*\d+[.)\-–\s]+/;
@@ -12,7 +12,12 @@ export function cleanName(raw: string): string {
   const cell = raw.replace(NUMBERING, '').split('\t').map((c) => c.trim()).find(Boolean) ?? '';
   const n = cell.replace(/\s+/g, ' ').trim();
   if (!n || HEADER.test(n) || /^\d+$/.test(n)) return '';
-  return isAllCaps(n) ? titleCaseVi(n) : n;
+  return caseName(n).slice(0, NAME_MAX).trim();
+}
+
+/** How many pasted lines are longer than the 100-character limit (they are cut; the sheet says so). */
+export function countTooLong(text: string): number {
+  return text.split(/\r?\n|;/).filter((l) => l.replace(NUMBERING, '').split('\t').map((c) => c.trim()).find(Boolean)?.replace(/\s+/g, ' ').length! > NAME_MAX).length;
 }
 
 /** Pasted text → names. Splits on lines and semicolons; first tab cell per line. */

@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from 'fflate';
-import { cleanName, parsePaste, parseXlsx, parseCsv } from './roster-parse';
+import { cleanName, countTooLong, parsePaste, parseXlsx, parseCsv } from './roster-parse';
 
 describe('parsePaste', () => {
   it('strips numbering, tabs, headers, blanks, ALL CAPS', () => {
@@ -33,4 +33,13 @@ describe('parseXlsx', () => {
 
 describe('parseCsv', () => {
   it('reads the name column', () => expect(parseCsv('STT,Họ tên\n1,An Bình\n2,Cao Dũng')).toEqual(['An Bình', 'Cao Dũng']));
+});
+
+describe('limits and formula-like lines (bugs-1.0 #4, #23)', () => {
+  it('cuts names over 100 characters and counts them', () => {
+    const long = 'Nguyễn '.repeat(20);
+    expect(parsePaste(long)[0]!.length).toBeLessThanOrEqual(100);
+    expect(countTooLong(`${long}\nLê An`)).toBe(1);
+  });
+  it('keeps @SUM(1,1) as typed', () => expect(parsePaste('@SUM(1,1)\nNGUYỄN AN')).toEqual(['@SUM(1,1)', 'Nguyễn An']));
 });

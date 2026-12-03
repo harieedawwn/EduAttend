@@ -2,6 +2,7 @@
 import { vi } from '../../../constants/vi';
 import { isLate, type LocalClass, type Mark, type Member, type Session, type Slot, type Student } from '../../../types/attendance';
 import { yearStartOf } from '../../../lib/attention';
+import { isHalfDay } from '../../../lib/mainSession';
 import { dateOf, monthStats, rate } from '../stats';
 import { Workbook, colLetter, ref, safeSheetName, type Cell, type SheetSpec } from './writer';
 
@@ -120,7 +121,9 @@ export function buildAttendanceWorkbook(i: WorkbookInput): Uint8Array {
   const D = X.detailCols;
   [D.date, D.slot, D.name, D.group, D.status, D.time, D.reason, D.by].forEach((t, k) => set(d2, 1, k + 1, { v: t, s: sHead }));
   const prefix = dateOf(year, month, 1).slice(0, 7);
-  const sess = new Map(i.sessions.filter((s) => s.status === 'closed' && s.date.startsWith(prefix)).map((s) => [s.id, s]));
+  // same buổi as Sheet 1 (one S/C per day) plus the month's closed tiết sessions
+  const counted = new Set(st.sessions.map((s) => s.id));
+  const sess = new Map(i.sessions.filter((s) => s.status === 'closed' && s.date.startsWith(prefix) && (counted.has(s.id) || !isHalfDay(s))).map((s) => [s.id, s]));
   const stu = new Map(i.students.map((s) => [s.id, s]));
   const who = new Map(i.members.map((m) => [m.id, m.name]));
   const items = i.marks.filter((m) => m.status !== 'present' && sess.has(m.sessionId) && stu.has(m.studentId))

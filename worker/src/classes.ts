@@ -21,6 +21,7 @@ const insertOwner = (db: D1Database, id: string, classId: string, name: string, 
 export async function createClass(c: Ctx) {
   const body = await readJson(c);
   const cls = body.cls;
+  if (isObj(cls) && typeof cls.name === 'string' && cls.name.length > 60) throw E.badRequest('Tên lớp dài quá 60 ký tự.');
   if (!isObj(cls) || !isId(cls.id) || !isText(cls.name, 60) || !isObj(cls.settings) || !isHlc(cls.hlc) || !isInt(cls.createdAt, 0, 8.64e15)) throw E.badRequest();
   const settings = JSON.stringify(cls.settings);
   if (settings.length > 2000 || !Array.isArray(body.students) || body.students.length > MAX_STUDENTS) throw E.badRequest();
@@ -28,7 +29,8 @@ export async function createClass(c: Ctx) {
   const students = body.students.map((s: unknown) => parseStudent(s, classId));
   const ids = new Set<string>();
   for (const s of students) {
-    if ('err' in s || ids.has(s.ok.id)) throw E.badRequest();
+    if ('err' in s) throw E.badRequest(s.err === 'bad_student' ? 'Có học sinh có tên không hợp lệ (tối đa 100 ký tự).' : undefined);
+    if (ids.has(s.ok.id)) throw E.badRequest();
     ids.add(s.ok.id);
   }
   const db = c.env.DB;

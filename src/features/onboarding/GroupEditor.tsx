@@ -1,6 +1,7 @@
 // One tổ of the class setup: name rows, role tag chip per row, paste + Excel import.
 import { useRef } from 'react';
 import { Tag, X, ClipboardPaste, FileSpreadsheet, Plus } from 'lucide-react';
+import { NAME_MAX } from '../../lib/text';
 import { vi } from '../../constants/vi';
 import { Button } from '../../ui';
 import type { Draft, DraftRow } from './draft';
@@ -32,7 +33,7 @@ export function GroupEditor({ draft, group, onChange, onPaste, onFile }: Props) 
           <li key={r.key} className="ge-row">
             <span className="ge-n num">{i + 1}</span>
             <input
-              className="input ge-in" value={r.name} placeholder={vi.onboarding.studentPh} aria-label={vi.onboarding.studentPh}
+              className="input ge-in" maxLength={NAME_MAX} value={r.name} placeholder={vi.onboarding.studentPh} aria-label={vi.onboarding.studentPh}
               autoFocus={focusLast.current && i === rows.length - 1}
               onChange={(e) => set(rows.map((x) => (x.key === r.key ? { ...x, name: e.target.value } : x)))}
               onKeyDown={(e) => { if (e.key === 'Enter' && r.name.trim()) { e.preventDefault(); focusLast.current = true; set([...rows, newRow()]); } }}

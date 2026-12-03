@@ -3,8 +3,9 @@
 import { db, getMeta, setMeta } from './schema';
 import { newId, sessionId as makeSessionId } from './ids';
 import { newCardToken } from '../lib/qr-crypto';
+import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
-import type { ClassSettings, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Member, Mode, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
+import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
 
@@ -46,6 +47,7 @@ export const DEFAULT_SETTINGS: ClassSettings = {
 };
 
 const clean = (n: string) => n.replace(/\s+/g, ' ').trim();
+const cleanName = (n: string) => clean(n).slice(0, NAME_MAX).trim();
 
 /** Default layout: tổ N = dãy N, students fill desks in roster order. */
 export function defaultSeat(indexInGroup: number, group: number, seatsPerDesk: number) {
@@ -58,13 +60,13 @@ export async function createClass(name: string, settings: Partial<ClassSettings>
   return db.transaction('rw', db.classes, db.students, db.outbox, db.meta, async () => {
     const st = { ...DEFAULT_SETTINGS, ...settings };
     const perGroup = new Map<number, number>();
-    const rows: Student[] = students.filter((s) => clean(s.name)).map((s, order) => {
+    const rows: Student[] = students.filter((s) => cleanName(s.name)).map((s, order) => {
       const i = perGroup.get(s.group) ?? 0;
       perGroup.set(s.group, i + 1);
-      return { id: newId(), classId: '', name: clean(s.name), group: s.group, order, seat: defaultSeat(i, s.group, st.seatsPerDesk), archived: false, hlc: c.tick(), ...(s.roleTag ? { roleTag: s.roleTag } : {}) };
+      return { id: newId(), classId: '', name: cleanName(s.name), group: s.group, order, seat: defaultSeat(i, s.group, st.seatsPerDesk), archived: false, hlc: c.tick(), ...(s.roleTag ? { roleTag: s.roleTag } : {}) };
     });
     st.desksPerColumn = Math.max(1, Math.ceil(Math.max(0, ...perGroup.values()) / st.seatsPerDesk));
-    const cls: LocalClass = { id: newId(), name: clean(name), settings: st, createdAt: Date.now(), hlc: c.tick(), myRole: 'owner', cursor: 0, ...(sample ? { sample: true } : {}) };
+    const cls: LocalClass = { id: newId(), name: clean(name).slice(0, CLASS_NAME_MAX).trim(), settings: st, createdAt: Date.now(), hlc: c.tick(), myRole: 'owner', cursor: 0, ...(sample ? { sample: true } : {}) };
     await db.classes.put(cls);
     await db.outbox.add({ opId: crypto.randomUUID(), classId: cls.id, createdAt: Date.now(), kind: 'class', cls: { id: cls.id, name: cls.name, settings: cls.settings, hlc: cls.hlc } });
     for (const r of rows) {
@@ -92,7 +94,7 @@ export async function addStudent(classId: string, name: string, group: number): 
     const all = await db.students.where('classId').equals(classId).toArray();
     const inGroup = all.filter((s) => s.group === group && !s.archived).length;
     const s: Student = {
-      id: newId(), classId, name: clean(name), group, order: Math.max(-1, ...all.map((x) => x.order)) + 1, archived: false, hlc: '',
+      id: newId(), classId, name: cleanName(name), group, order: Math.max(-1, ...all.map((x) => x.order)) + 1, archived: false, hlc: '',
       seat: defaultSeat(inGroup, group, cls?.settings.seatsPerDesk ?? 2),
     };
     await putStudent(s);
@@ -105,7 +107,7 @@ export async function updateStudent(id: string, patch: Partial<Pick<Student, 'na
     const cur = await db.students.get(id);
     if (!cur) return;
     const next: Student = { ...cur, ...patch };
-    if (patch.name !== undefined) next.name = clean(patch.name) || cur.name;
+    if (patch.name !== undefined) next.name = cleanName(patch.name) || cur.name;
     if (patch.group !== undefined && patch.group !== cur.group) {
       const cls = await db.classes.get(cur.classId);
       const inGroup = (await db.students.where('classId').equals(cur.classId).toArray()).filter((s) => s.group === patch.group && !s.archived).length;
@@ -145,8 +147,10 @@ export async function ensureSession(classId: string, date: string, slot: Slot, m
 }
 
 /** Mark one student; creates the session first when needed. Same transaction, so a reload never sees half. */
-export async function markStudent(i: SetMarkInput & { slot: Slot; mode: Mode }): Promise<Mark> {
+export async function markStudent(i: SetMarkInput & { slot: Slot; mode: Mode }): Promise<Mark | null> {
   return db.transaction('rw', db.sessions, db.marks, db.outbox, db.meta, async () => {
+    // a closed session is locked for every role until "Mở lại" (bugs-1.0 #2)
+    if ((await db.sessions.get(makeSessionId(i.classId, i.date, i.slot)))?.status === 'closed') return null;
     await ensureSession(i.classId, i.date, i.slot, i.mode);
     return setMark(i);
   });
@@ -216,7 +220,7 @@ async function lww<T extends { hlc: string }>(t: { get(k: never): Promise<T | un
 /** Apply one sync response to IndexedDB in one transaction: LWW merge, hlc.receive, drop acknowledged ops, move the cursor. */
 export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: string[] = []): Promise<void> {
   const c = await getClock();
-  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.meta], async () => {
+  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.failedOps, db.meta], async () => {
     const local = await db.classes.get(classId);
     if (!local) return;
     const top = maxHlc(r);
@@ -229,7 +233,12 @@ export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: 
     for (const m of r.marks) await lww(db.marks, [m.sessionId, m.studentId], m);
     for (const g of r.groupsDone) await lww(db.groupsDone, [g.sessionId, g.group], g);
     if (r.members.length) await db.members.bulkPut(r.members); // server is the only writer: plain replace
-    if (ackedOpIds.length) await db.outbox.bulkDelete(ackedOpIds);
+    if (ackedOpIds.length) {
+      // refused ops are kept for the user (retry / drop), not silently deleted
+      const why = new Map((r.rejected ?? []).map((x) => [x.opId, x.reason]));
+      for (const op of await db.outbox.bulkGet(ackedOpIds)) if (op && why.has(op.opId)) await db.failedOps.put({ ...op, reason: why.get(op.opId)! });
+      await db.outbox.bulkDelete(ackedOpIds);
+    }
     await setMeta('hlc', c.state);
   });
 }
@@ -255,8 +264,51 @@ export const markShared = (classId: string, token: string, memberId: string) =>
 
 export const setLostAccess = (classId: string, lostAccess: boolean) => db.classes.update(classId, { lostAccess });
 
-/** An op the server refuses with 400 even on its own can never go through; drop it so the rest can. */
-export const dropOp = (opId: string) => db.outbox.delete(opId);
+/** An op the server refuses with 400 even on its own can never go through; park it in failedOps so the rest can. */
+export const dropOp = (opId: string, reason = 'bad_op') =>
+  db.transaction('rw', db.outbox, db.failedOps, async () => {
+    const op = await db.outbox.get(opId);
+    if (op) await db.failedOps.put({ ...op, reason });
+    await db.outbox.delete(opId);
+  });
+
+/** "Thử lại": back into the outbox (fresh createdAt so it goes last). */
+export const retryFailedOps = (classId: string) =>
+  db.transaction('rw', db.outbox, db.failedOps, async () => {
+    const list: FailedOp[] = await db.failedOps.where('classId').equals(classId).toArray();
+    for (const { reason: _reason, ...op } of list) await db.outbox.put({ ...op, createdAt: Date.now() } as Op);
+    await db.failedOps.where('classId').equals(classId).delete();
+  });
+/** "Bỏ": forget the refused ops of a class. */
+export const discardFailedOps = (classId: string) => db.failedOps.where('classId').equals(classId).delete();
+
+// ---------- class settings / local removal (bugs-1.0 #3, #10) ----------
+export async function updateClassSettings(classId: string, patch: Partial<ClassSettings>): Promise<void> {
+  const c = await getClock();
+  await db.transaction('rw', db.classes, db.outbox, db.meta, async () => {
+    const cur = await db.classes.get(classId);
+    if (!cur) return;
+    const next: LocalClass = { ...cur, settings: { ...cur.settings, ...patch }, hlc: c.tick() };
+    await db.classes.put(next);
+    await db.outbox.add({ opId: crypto.randomUUID(), classId, createdAt: Date.now(), kind: 'class', cls: { id: classId, name: next.name, settings: next.settings, hlc: next.hlc } });
+    await setMeta('hlc', c.state);
+  });
+}
+
+/** "Xoá lớp khỏi máy này": local rows only; the server copy (and other members) are untouched. */
+export const removeClassFromDevice = (classId: string) =>
+  db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.failedOps, db.meta], async () => {
+    const sids = (await db.sessions.where('classId').equals(classId).primaryKeys()) as string[];
+    await db.marks.where('[classId+date]').between([classId, ''], [classId, '\uffff']).delete();
+    await db.groupsDone.where('sessionId').anyOf(sids).delete();
+    await db.sessions.where('classId').equals(classId).delete();
+    await db.students.where('classId').equals(classId).delete();
+    await db.members.where('classId').equals(classId).delete();
+    await db.outbox.where('classId').equals(classId).delete();
+    await db.failedOps.where('classId').equals(classId).delete();
+    await db.meta.delete(`studentKey:${classId}`);
+    await db.classes.delete(classId);
+  });
 
 // ---------- printed cards (P07) ----------
 /** Printing (or reprinting) a card gives each student a fresh token; the old printed card stops working (qr.md §3). */

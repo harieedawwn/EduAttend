@@ -91,3 +91,41 @@ describe.skipIf(!process.env.XLSX_OUT)('sample file', () => {
     writeFileSync(process.env.XLSX_OUT!, buildAttendanceWorkbook(sample()));
   });
 });
+
+describe('main session rule in the register (bugs-1.0 #3)', () => {
+  const mk = (sl: { slot: 'S' | 'C' | 'T2'; absent: boolean }[]) => {
+    const inp = sample(2026, 12, 3);
+    inp.sessions = []; inp.marks = [];
+    for (const { slot, absent } of sl) {
+      const id = `c1:2026-12-01:${slot}`;
+      inp.sessions.push({ id, classId: 'c1', date: '2026-12-01', slot, mode: 'tap', status: 'closed', hlc: '' });
+      if (absent) inp.marks.push({ sessionId: id, studentId: 's1', classId: 'c1', date: '2026-12-01', status: 'abs_unex', by: 'm1', source: 'tap', hlc: '' });
+    }
+    const x = parts(buildAttendanceWorkbook(inp));
+    return { s1: x['xl/worksheets/sheet1.xml']!, s2: x['xl/worksheets/sheet2.xml']! };
+  };
+  const held = (s1: string) => /<c r="[A-Z]+3"[^>]*><v>(\d+)<\/v>/.exec(s1)?.[1];
+  it('S and C same day: only the main slot counts', () => {
+    const { s1, s2 } = mk([{ slot: 'S', absent: false }, { slot: 'C', absent: true }]);
+    expect(held(s1)).toBe('1');
+    expect(s1).not.toContain('<t xml:space="preserve">K</t>');
+    expect(s2).not.toContain('Chiều');
+  });
+  it('only the afternoon closed: it counts, sheet 2 says Chiều', () => {
+    const { s1, s2 } = mk([{ slot: 'C', absent: true }]);
+    expect(held(s1)).toBe('1');
+    expect(s1).toContain('>K<');
+    expect(s2).toContain('Chiều');
+  });
+  it('only the morning closed', () => {
+    const { s1, s2 } = mk([{ slot: 'S', absent: true }]);
+    expect(held(s1)).toBe('1');
+    expect(s2).toContain('Sáng');
+  });
+  it('tiết only: not counted in sheet 1, listed in sheet 2', () => {
+    const { s1, s2 } = mk([{ slot: 'T2', absent: true }]);
+    expect(held(s1)).toBe('0');
+    expect(s1).not.toContain('>K<');
+    expect(s2).toContain('Tiết 2');
+  });
+});
