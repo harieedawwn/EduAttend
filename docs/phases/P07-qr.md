@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T11:18Z
 Needs: P06
 Touches: src/features/scan/**, src/features/card/**, src/features/students/**, src/lib/qr-crypto.ts
 Model: Sonnet 5.5 · high — crypto and camera edge cases
