@@ -18,7 +18,6 @@ jobs:
       - run: npm run electron:build
       - run: node tools/make-ota.mjs
   worker:
-    if: hashFiles('worker/package.json') != ''
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: worker } }
     steps:
