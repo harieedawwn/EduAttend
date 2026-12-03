@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T12:46Z
 Needs: P10
 Touches: android/app/src/main/res/**, public/icons/**, public/favicon*, public/manifest*, build/icon.ico, tools/icon/**, tools/make-ico.mjs, package.json (scripts, devDependencies), electron/main.ts (icon path only)
 Model: Sonnet 5.5 · medium — mechanical asset pipeline with a precise spec
