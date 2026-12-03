@@ -1,6 +1,6 @@
 // Top of the session: nav icons, class name, "Sáng thứ Năm, 03/12" (opens the slot picker), count, stamp.
 import { Link } from 'wouter';
-import { ArrowLeft, ArrowLeftRight, ChevronDown, QrCode, Settings, Users } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, BarChart3, ChevronDown, QrCode, Settings, Users } from 'lucide-react';
 import { Count, Stamp } from '../../ui';
 import { SyncPill } from '../../app/statusbar/SyncPill';
 import { vi } from '../../constants/vi';
@@ -11,7 +11,7 @@ import { slotLabel } from './SlotSheet';
 interface Props {
   classId: string; name: string; date: string; slot: Slot;
   present: number; total: number; session?: Session;
-  showBack: boolean; canArrange: boolean; canRoster: boolean; canCards?: boolean;
+  showBack: boolean; canArrange: boolean; canRoster: boolean; canCards?: boolean; canReport?: boolean;
   onSlot: () => void; onArrange: () => void;
 }
 
@@ -32,6 +32,7 @@ export function SessionHeader(p: Props) {
         <span className="grow" />
         {p.canArrange && <button type="button" className="icon-btn" aria-label={vi.session.arrange} onClick={p.onArrange}><ArrowLeftRight {...I} /></button>}
         {p.canCards && <Link href={`/c/${p.classId}/students`} className="icon-btn" aria-label={vi.students.title}><QrCode {...I} /></Link>}
+        {p.canReport && <Link href={`/c/${p.classId}/report`} className="icon-btn" aria-label={vi.report.title}><BarChart3 {...I} /></Link>}
         {p.canRoster && <Link href={`/c/${p.classId}/roster`} className="icon-btn" aria-label={vi.session.roster}><Users {...I} /></Link>}
         <Link href="/settings" className="icon-btn" aria-label={vi.settings.title}><Settings {...I} /></Link>
       </div>

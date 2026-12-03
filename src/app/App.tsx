@@ -4,6 +4,7 @@ import { Home } from '../features/home/Home';
 import { ClassEntry } from '../features/card/ClassEntry';
 import { StudentsPage } from '../features/students/StudentsPage';
 import '../features/card/card.css';
+import { ReportPage } from '../features/report/ReportPage';
 import { RosterPage } from '../features/roster/RosterPage';
 import { NewClass } from '../features/onboarding/NewClass';
 import { PeoplePage } from '../features/people/PeoplePage';
@@ -21,6 +22,7 @@ export function App() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/new" component={NewClass} />
+        <Route path="/c/:id/report" component={ReportPage} />
         <Route path="/c/:id/roster" component={RosterPage} />
         <Route path="/c/:id/people" component={PeoplePage} />
         <Route path="/c/:id/students" component={StudentsPage} />

@@ -1,0 +1,17 @@
+.rp-bar { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+@media (min-width: 420px) { .rp-bar { grid-template-columns: 1fr auto; align-items: center; } }
+.rp-month { appearance: auto; }
+.rp-wrap { overflow-x: auto; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.rp-table th, .rp-table td { padding: var(--s2) var(--s1); text-align: center; border-top: 1px solid var(--line); white-space: nowrap; }
+.rp-table thead th { border-top: 0; color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+.rp-table .rp-name { text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 8rem; padding-left: var(--s3); }
+.rp-0 { color: var(--ink-2); opacity: 0.55; }
+.rp-ex { background: var(--ex-bg); color: var(--ex-fg); font-weight: 600; }
+.rp-unex { background: var(--unex-bg); color: var(--unex-fg); font-weight: 600; }
+.rp-late { background: var(--late-bg); color: var(--late-fg); font-weight: 600; }
+.rp-amber { background: var(--late-bg); color: var(--late-fg); font-weight: 600; }
+.rp-red { background: var(--unex-bg); color: var(--unex-fg); font-weight: 700; }
+.rp-h { font-size: var(--fs-lg, 1.125rem); margin: var(--s5) 0 var(--s2); }
+.rp-sess { width: 100%; text-align: left; }
+.rp-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; user-select: text; }

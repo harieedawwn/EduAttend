@@ -117,7 +117,7 @@ export function SessionPage() {
     <main className={`ck${arranging ? ' arranging' : ''}`}>
       <SessionHeader
         classId={classId} name={d.cls.name} date={date} slot={slot} present={present} total={students.length} session={d.session}
-        showBack={(classes?.length ?? 0) > 1} canArrange={role === 'owner' && v === 'map' && !arranging} canRoster={role === 'owner'} canCards={role === 'owner' && scanMode}
+        showBack={(classes?.length ?? 0) > 1} canArrange={role === 'owner' && v === 'map' && !arranging} canRoster={role === 'owner'} canCards={role === 'owner' && scanMode} canReport={role === 'owner' || role === 'class'}
         onSlot={() => setSlotOpen(true)} onArrange={() => { sound.play('toggle'); setView('map'); setArrange(''); }}
       />
       <div className="ck-tools">
