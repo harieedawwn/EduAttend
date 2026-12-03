@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 08:30Z 2026-12-03
 Needs: -
 Touches: package.json, vite.config.ts, tsconfig*.json, index.html, src/main.tsx, src/app/**, src/ui/**, src/db/**, src/platform/env.ts, src/features/settings/**, src/features/splash/**, src/styles/**, tools/slop_scan.py, .github/workflows/ci.yml
 Model: Sonnet 5.5 · medium — scaffolding against a precise spec; tokens, sound, splash, copy and types are pre-written
