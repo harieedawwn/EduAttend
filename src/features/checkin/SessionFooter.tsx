@@ -1,6 +1,6 @@
 // Footer actions by role/mode/state, the per-tổ progress strip (group mode) and the copy-text fallback sheet.
 import { useEffect, useRef } from 'react';
-import { Check, ClipboardCopy, LockOpen } from 'lucide-react';
+import { Check, ClipboardCopy, LockOpen, ScanLine, X } from 'lucide-react';
 import { Button, Sheet } from '../../ui';
 import { vi } from '../../constants/vi';
 import { hhmm } from '../../db/ids';
@@ -10,6 +10,7 @@ const I = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 interface FooterProps {
   role: Role; myGroup?: number; groupMode: boolean; session?: Session; arranging: boolean; myDone?: GroupDone;
+  scanMode?: boolean; scanning?: boolean; onScan?: () => void;
   onClose: () => void; onReopen: () => void; onCopy: () => void; onGroupDone: () => void; onArrangeDone: () => void;
 }
 
@@ -30,7 +31,10 @@ export function SessionFooter(p: FooterProps) {
   } else {
     body = <Button variant="primary" size="footer" block sound="commit" onClick={p.onClose}><Check {...I} />{p.groupMode ? vi.session.reviewAndClose : vi.session.close}</Button>;
   }
-  return <footer className="ck-foot">{body}</footer>;
+  const scanBtn = p.scanMode && !closed && !p.arranging && (
+    <Button variant="secondary" size="footer" onClick={p.onScan}>{p.scanning ? <X {...I} /> : <ScanLine {...I} />}{p.scanning ? vi.scan.stop : vi.scan.start}</Button>
+  );
+  return <footer className="ck-foot">{scanBtn}{body}</footer>;
 }
 
 /** Owner / lớp trưởng in group mode: which tổ are done. */

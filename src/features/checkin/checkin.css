@@ -103,3 +103,4 @@ button.seat:active { scale: 0.95; }
 .copy-ta { width: 100%; resize: none; font-family: inherit; line-height: var(--lh-body); }
 
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } button.seat:active, .mk-b:active, .slot:active { scale: none; } }
+.ck-foot .btn-secondary:not(.btn-block) { flex: none; }

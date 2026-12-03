@@ -2,6 +2,7 @@
 // to the outbox in one transaction. Skeleton: later phases add the rest (closeSession, upsertStudent, …).
 import { db, getMeta, setMeta } from './schema';
 import { newId, sessionId as makeSessionId } from './ids';
+import { newCardToken } from '../lib/qr-crypto';
 import { Hlc, type HlcState } from '../sync/hlc';
 import type { ClassSettings, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Member, Mode, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
@@ -256,3 +257,19 @@ export const setLostAccess = (classId: string, lostAccess: boolean) => db.classe
 
 /** An op the server refuses with 400 even on its own can never go through; drop it so the rest can. */
 export const dropOp = (opId: string) => db.outbox.delete(opId);
+
+// ---------- printed cards (P07) ----------
+/** Printing (or reprinting) a card gives each student a fresh token; the old printed card stops working (qr.md §3). */
+export async function rotateCardTokens(studentIds: string[]): Promise<Student[]> {
+  return db.transaction('rw', db.students, db.outbox, db.meta, async () => {
+    const out: Student[] = [];
+    for (const id of studentIds) {
+      const cur = await db.students.get(id);
+      if (!cur || cur.archived) continue;
+      const next: Student = { ...cur, cardToken: newCardToken() };
+      await putStudent(next);
+      out.push(next);
+    }
+    return out;
+  });
+}

@@ -1,7 +1,9 @@
 import { Router, Route, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { Home } from '../features/home/Home';
-import { SessionPage } from '../features/checkin/SessionPage';
+import { ClassEntry } from '../features/card/ClassEntry';
+import { StudentsPage } from '../features/students/StudentsPage';
+import '../features/card/card.css';
 import { RosterPage } from '../features/roster/RosterPage';
 import { NewClass } from '../features/onboarding/NewClass';
 import { PeoplePage } from '../features/people/PeoplePage';
@@ -21,7 +23,8 @@ export function App() {
         <Route path="/new" component={NewClass} />
         <Route path="/c/:id/roster" component={RosterPage} />
         <Route path="/c/:id/people" component={PeoplePage} />
-        <Route path="/c/:id" component={SessionPage} />
+        <Route path="/c/:id/students" component={StudentsPage} />
+        <Route path="/c/:id" component={ClassEntry} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/dev/ui" component={DevUi} />
         <Route component={Home} />

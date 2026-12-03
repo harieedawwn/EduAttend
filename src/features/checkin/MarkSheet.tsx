@@ -14,11 +14,13 @@ interface Props {
   flags?: Flag[];
   onPick: (status: MarkStatus, reason: Reason | undefined, time: string | undefined) => void;
   onClose: () => void;
+  /** scan mode: an unmarked student is "chưa quét", so Có mặt must be offered too */
+  offerPresent?: boolean;
 }
 
 const REASONS: Reason[] = ['om', 'gia_dinh', 'khac'];
 
-export function MarkSheet({ student, mark, flags, onPick, onClose }: Props) {
+export function MarkSheet({ student, mark, flags, onPick, onClose, offerPresent }: Props) {
   // keep the last student while the sheet slides away
   const last = useRef<{ s?: Student; m?: Mark; f?: Flag[] }>({});
   if (student) last.current = { s: student, m: mark, f: flags };
@@ -48,7 +50,7 @@ export function MarkSheet({ student, mark, flags, onPick, onClose }: Props) {
       <div className="mk-pair">{btn('late_ex', 'b-late', vi.mark.excused)}{btn('late_unex', 'b-late', vi.mark.unexcused)}</div>
       <p className="mk-lab">{vi.mark.absent}</p>
       <div className="mk-pair">{btn('abs_ex', 'b-ex', vi.mark.excused)}{btn('abs_unex', 'b-unex', vi.mark.unexcused)}</div>
-      {ex && <button type="button" className="mk-present" onClick={() => pick('present')}>{vi.mark.setPresent}</button>}
+      {(ex || (offerPresent && !m)) && <button type="button" className="mk-present" onClick={() => pick('present')}>{vi.mark.setPresent}</button>}
     </Sheet>
   );
 }

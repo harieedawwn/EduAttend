@@ -31,7 +31,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,ogg,webm,m4a,wav}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,ogg,webm,m4a,wav,wasm}'],
         globIgnores: ['ota/**'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\/ota\//],

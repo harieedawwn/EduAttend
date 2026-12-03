@@ -1,0 +1,17 @@
+/* Student card + printed-card owner screens. */
+.card-page { display: grid; justify-items: center; align-content: start; gap: var(--s3); text-align: center; }
+.card-name { margin: var(--s5) 0 0; font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.card-cls { margin: 0; color: var(--ink-2); }
+/* the QR is always black on white, also in the dark theme: scanners need the contrast */
+.card-qr { position: relative; width: min(86vw, 320px); aspect-ratio: 1; margin: var(--s3) 0; padding: var(--s4); border-radius: var(--r-lg); background: #fff; box-shadow: var(--shadow); }
+.card-svg, .card-svg svg { width: 100%; height: 100%; display: block; }
+.card-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.card-ring rect { fill: none; stroke-width: 1.2; }
+.ring-bg { stroke: color-mix(in oklch, var(--ink) 12%, #fff); }
+.ring-fg { stroke: var(--brand); stroke-linecap: round; animation-name: ring; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 100; } }
+.card-left { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.card-hint { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.card-today { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.card-page section { width: 100%; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .ring-fg { animation: none; } }
