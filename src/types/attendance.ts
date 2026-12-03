@@ -44,6 +44,7 @@ export interface LocalClass extends Class {
   token?: string; // bearer token; absent = local-only class
   cursor: number; // last server seq pulled
   sample?: boolean; // the "lớp mẫu"
+  lostAccess?: boolean; // server answered 401/403: sync stopped for this class (revoked)
 }
 
 export interface Seat { col: number; row: number; pos: number } // col = dãy (0-based), row = bàn, pos = chỗ in the desk

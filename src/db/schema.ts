@@ -29,7 +29,9 @@ export class EduDB extends Dexie {
   }
 }
 
-export const db = new EduDB();
+/** `let` so tests can run two clients in one process (swapDb); app code never reassigns it. */
+export let db = new EduDB();
+export const swapDb = (next: EduDB) => { db = next; };
 
 export async function getMeta<T>(key: string, fallback: T): Promise<T> {
   const row = await db.meta.get(key);

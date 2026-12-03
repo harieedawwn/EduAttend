@@ -7,6 +7,9 @@ import { OnboardingStep } from '../../ui';
 import type { Level, Mode, View } from '../../types/attendance';
 import { setMeta } from '../../db/schema';
 import { createClass, type NewStudent } from '../../db/actions';
+import { HAS_API as ONLINE, } from '../../sync/api';
+import { shareClass } from '../../sync/share';
+import type { JoinKind } from './join';
 import { sampleStudents, SAMPLE_CLASS } from './sample';
 import { ClassSetup } from './ClassSetup';
 import { CodeStep } from './CodeStep';
@@ -21,7 +24,7 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
   // Without a server there is nothing to join: start as owner. Adding another class skips the "how many" question.
   const first: Step = HAS_API && !hasClasses ? 'who' : hasClasses ? 'mode' : 'many';
   const [step, setStep] = useState<Step>(first);
-  const [kind, setKind] = useState<'officer' | 'student'>('officer');
+  const [kind, setKind] = useState<JoinKind>('officer');
   const [mode, setMode] = useState<Mode>('tap');
   const [view, setView] = useState<View>('map');
   const [level, setLevel] = useState<Level>('thcs_thpt');
@@ -31,6 +34,7 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
 
   const make = async (name: string, students: NewStudent[], groups: number, sample = false) => {
     const cls = await createClass(name, { mode, view, level, groups }, students, sample);
+    if (ONLINE && !sample) void shareClass(cls.id); // in the background; the recovery code pops up when it lands
     nav(`/c/${cls.id}`, { replace: true });
   };
 
@@ -45,7 +49,7 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
         { value: 'owner', label: vi.onboarding.who.owner, icon: ic(UserRound) },
         { value: 'officer', label: vi.onboarding.who.officer, icon: ic(Users) },
         { value: 'student', label: vi.onboarding.who.student, icon: ic(GraduationCap) },
-      ]} onChoose={(v) => { if (v === 'owner') setStep(hasClasses ? 'mode' : 'many'); else { setKind(v as 'officer' | 'student'); setStep('code'); } }} />}
+      ]} onChoose={(v) => { if (v === 'owner') setStep(hasClasses ? 'mode' : 'many'); else { setKind(v as JoinKind); setStep('code'); } }} />}
       {step === 'many' && <OnboardingStep key="many" title={vi.onboarding.howManyTitle} {...common} choices={[
         { value: 'one', label: vi.onboarding.howMany.one, icon: ic(School) },
         { value: 'many', label: vi.onboarding.howMany.many, icon: ic(Library) },

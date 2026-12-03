@@ -3,7 +3,7 @@
 import { db, getMeta, setMeta } from './schema';
 import { newId, sessionId as makeSessionId } from './ids';
 import { Hlc, type HlcState } from '../sync/hlc';
-import type { ClassSettings, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Mode, Reason, Seat, Session, Slot, Student } from '../types/attendance';
+import type { ClassSettings, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Member, Mode, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
 
@@ -196,3 +196,63 @@ export async function moveSeat(studentId: string, to: Seat): Promise<void> {
     if (b) await putStudent({ ...b, seat: from ? { ...from } : null });
   });
 }
+
+// ---------- sync / remote actions (P06) ----------
+
+/** Biggest HLC among the pulled rows; lexicographic order = HLC order, so one receive() is enough. */
+function maxHlc(r: SyncResponse): string {
+  let m = r.cls?.hlc ?? '';
+  for (const l of [r.students, r.sessions, r.marks, r.groupsDone]) for (const x of l) if (x.hlc > m) m = x.hlc;
+  return m;
+}
+
+/** Keep the row with the larger hlc (LWW). */
+async function lww<T extends { hlc: string }>(t: { get(k: never): Promise<T | undefined>; put(v: T): Promise<unknown> }, key: unknown, row: T) {
+  const cur = await t.get(key as never);
+  if (!cur || row.hlc > cur.hlc) await t.put(row);
+}
+
+/** Apply one sync response to IndexedDB in one transaction: LWW merge, hlc.receive, drop acknowledged ops, move the cursor. */
+export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: string[] = []): Promise<void> {
+  const c = await getClock();
+  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.meta], async () => {
+    const local = await db.classes.get(classId);
+    if (!local) return;
+    const top = maxHlc(r);
+    if (top) c.receive(top);
+    const next: LocalClass = { ...local, cursor: Math.max(local.cursor, r.cursor) };
+    if (r.cls && r.cls.hlc > local.hlc) Object.assign(next, { name: r.cls.name, settings: { ...DEFAULT_SETTINGS, ...r.cls.settings }, createdAt: r.cls.createdAt, hlc: r.cls.hlc });
+    await db.classes.put(next);
+    for (const s of r.students) await lww(db.students, s.id, s);
+    for (const s of r.sessions) await lww(db.sessions, s.id, s);
+    for (const m of r.marks) await lww(db.marks, [m.sessionId, m.studentId], m);
+    for (const g of r.groupsDone) await lww(db.groupsDone, [g.sessionId, g.group], g);
+    if (r.members.length) await db.members.bulkPut(r.members); // server is the only writer: plain replace
+    if (ackedOpIds.length) await db.outbox.bulkDelete(ackedOpIds);
+    await setMeta('hlc', c.state);
+  });
+}
+
+/** Replace the member list with a fresh GET /members answer. */
+export const replaceMembers = (classId: string, list: Member[]) =>
+  db.transaction('rw', db.members, async () => { await db.members.where('classId').equals(classId).delete(); await db.members.bulkPut(list); });
+
+export interface RemoteAccess { classId: string; token: string; memberId: string; role: Role; group?: number }
+
+/** This device joins (or recovers) a class made elsewhere: empty shell, then the first snapshot. */
+export async function addRemoteClass(a: RemoteAccess, first: SyncResponse): Promise<void> {
+  await db.classes.put({
+    id: a.classId, name: first.cls?.name ?? '', settings: DEFAULT_SETTINGS, createdAt: first.cls?.createdAt ?? Date.now(), hlc: '',
+    myRole: a.role, myMemberId: a.memberId, token: a.token, cursor: 0, ...(a.group ? { myGroup: a.group } : {}),
+  });
+  await applyRemote(a.classId, first);
+}
+
+/** After POST /classes succeeded: this local class now syncs. */
+export const markShared = (classId: string, token: string, memberId: string) =>
+  db.classes.update(classId, { token, myMemberId: memberId, cursor: 0, lostAccess: false });
+
+export const setLostAccess = (classId: string, lostAccess: boolean) => db.classes.update(classId, { lostAccess });
+
+/** An op the server refuses with 400 even on its own can never go through; drop it so the rest can. */
+export const dropOp = (opId: string) => db.outbox.delete(opId);

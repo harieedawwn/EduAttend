@@ -10,6 +10,7 @@ import { sound } from '../../sound/sound';
 import { haptic } from '../../platform/haptics';
 import { fold } from '../../lib/text';
 import { useClasses } from '../home/useClasses';
+import { useSyncPoll } from '../../sync/usePoll';
 import { reportText } from '../report/copyText';
 import { isAbsent, type MarkStatus, type Reason, type Seat, type Slot, type Student, type View } from '../../types/attendance';
 import { useCheckin, slotNow } from './useCheckin';
@@ -41,6 +42,7 @@ export function SessionPage() {
   const mode = d?.cls.settings.mode ?? 'tap';
   const by = d?.cls.myMemberId ?? 'local';
   const closed = d?.session?.status === 'closed';
+  useSyncPoll(classId, mode === 'group' && (role === 'owner' || role === 'class')); // group review: refresh every 10 s while open
   const v = view ?? d?.cls.settings.view ?? 'map';
   // tổ trưởng sees only their tổ
   const students = useMemo(() => (d ? (role === 'group' && d.cls.myGroup ? d.students.filter((s) => s.group === d.cls.myGroup) : d.students) : []), [d, role]);

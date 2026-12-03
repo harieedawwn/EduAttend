@@ -4,6 +4,7 @@ import { vi } from '../../constants/vi';
 import { usePrefs, type ThemePref } from '../../app/prefs';
 import { Segmented, Switch } from '../../ui';
 import { AppSection } from './AppSection';
+import { SyncSection } from '../people/SyncSection';
 
 export function SettingsPage() {
   const { sound, vibrate, theme, set } = usePrefs();
@@ -20,6 +21,7 @@ export function SettingsPage() {
       </div>
       <h2 className="h2">{vi.settings.theme}</h2>
       <Segmented label={vi.settings.theme} value={theme} options={themes} onChange={(v) => void set({ theme: v })} />
+      <SyncSection />
       <AppSection />
     </main>
   );

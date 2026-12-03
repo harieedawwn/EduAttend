@@ -1,7 +1,8 @@
 // Top of the session: nav icons, class name, "Sáng thứ Năm, 03/12" (opens the slot picker), count, stamp.
 import { Link } from 'wouter';
 import { ArrowLeft, ArrowLeftRight, ChevronDown, Settings, Users } from 'lucide-react';
-import { Count, Stamp, StatusPill } from '../../ui';
+import { Count, Stamp } from '../../ui';
+import { SyncPill } from '../../app/statusbar/SyncPill';
 import { vi } from '../../constants/vi';
 import { hhmm } from '../../db/ids';
 import type { Session, Slot } from '../../types/attendance';
@@ -27,7 +28,7 @@ export function SessionHeader(p: Props) {
     <header className="ck-head">
       <div className="ck-nav">
         {p.showBack && <Link href="/" className="icon-btn" aria-label={vi.common.back}><ArrowLeft {...I} /></Link>}
-        <StatusPill />
+        <SyncPill classId={p.classId} />
         <span className="grow" />
         {p.canArrange && <button type="button" className="icon-btn" aria-label={vi.session.arrange} onClick={p.onArrange}><ArrowLeftRight {...I} /></button>}
         {p.canRoster && <Link href={`/c/${p.classId}/roster`} className="icon-btn" aria-label={vi.session.roster}><Users {...I} /></Link>}

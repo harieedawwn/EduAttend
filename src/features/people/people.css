@@ -1,0 +1,9 @@
+.pp-note { color: var(--ink-2); font-size: var(--fs-sm); margin: 0; overflow-wrap: anywhere; }
+.pp-code { font-size: var(--fs-3xl); font-weight: 700; letter-spacing: 0.06em; text-align: center; margin: var(--s2) 0; overflow-wrap: anywhere; user-select: all; }
+.pp-qr { display: block; width: min(60vw, 220px); aspect-ratio: 1; margin: 0 auto; color: var(--ink); }
+.pp-qr svg { width: 100%; height: 100%; display: block; }
+.pp-left { text-align: center; color: var(--ink-2); font-size: var(--fs-sm); }
+.pp-roles { display: grid; gap: var(--s2); }
+.pp-me { color: var(--ink-2); font-size: var(--fs-sm); }
+.pp-off { opacity: 0.55; }
+.pp-lost { color: var(--danger, var(--ink)); font-weight: 600; }

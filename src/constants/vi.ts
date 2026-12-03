@@ -40,7 +40,10 @@ export const vi = {
     useSample: 'Dùng lớp mẫu để thử',
     codeTitleOfficer: 'Nhập mã mời',
     codeTitleStudent: 'Nhập mã kích hoạt',
-    codePh: 'Ví dụ: 7K4-M9P…',
+    codePh: 'Ví dụ: 7K4M-9P2Q…',
+    recoverTitle: 'Nhập mã khôi phục',
+    recoverPh: 'Mã 12 ký tự…',
+    recoverDo: 'Khôi phục lớp',
     yourName: 'Tên của bạn',
     join: 'Vào lớp',
     activate: 'Kích hoạt',
@@ -177,6 +180,25 @@ export const vi = {
     lastSeen: (when: string) => `Dùng lần cuối ${when}`,
     recoveryTitle: 'Mã khôi phục lớp',
     recoveryBody: 'Chụp màn hình hoặc chép lại mã này. Khi mất máy, nhập mã để lấy lại lớp.',
+    shareClass: 'Bật chia sẻ lớp',
+    shareFailed: 'Chưa bật được. Kiểm tra mạng rồi thử lại',
+    manage: 'Người phụ trách',
+    members: 'Thiết bị đang dùng lớp',
+    you: 'Bạn',
+    neverSeen: 'Chưa dùng lần nào',
+    revoked: 'Đã thu hồi',
+    ownerRole: 'Giáo viên',
+    studentRole: 'Học sinh',
+    pickRole: 'Chọn quyền cho mã mời',
+    codeLeft: (mmss: string) => `Còn ${mmss}`,
+    codeExpiredText: 'Mã đã hết hạn',
+    newCode: 'Tạo mã mới',
+    inviteName: 'Mã mời',
+    codeAsQr: 'Mã QR của mã mời',
+    noMembers: 'Chưa có ai khác trong lớp',
+    syncNow: 'Gửi ngay',
+    synced: 'Đã gửi hết',
+    pending: (n: number) => `${n} thay đổi chờ gửi`,
   },
 
   students: {
@@ -214,6 +236,7 @@ export const vi = {
     syncNow: 'Gửi ngay',
     lostAccess: 'Mất quyền truy cập lớp này',
     off: 'Chỉ lưu trên máy này',
+    section: 'Chia sẻ lớp',
   },
 
   update: {
@@ -266,6 +289,7 @@ export const vi = {
     fileRead: 'Không đọc được file này. Thử dán danh sách',
     saveFile: 'Không lưu được file. Thử lại',
     generic: 'Có lỗi xảy ra. Thử lại',
+    tooMany: 'Thử quá nhiều lần. Đợi một phút rồi thử lại',
   },
 
   date: {
