@@ -196,6 +196,7 @@ export const vi = {
     android: 'Android (APK)',
     windows: 'Windows',
     deleteClass: 'Xoá lớp',
+    sectionPrefs: 'Chung',
     deleteClassConfirm: (name: string) => `Xoá lớp ${name} và toàn bộ dữ liệu điểm danh? Không lấy lại được`,
   },
 
