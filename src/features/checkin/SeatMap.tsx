@@ -1,9 +1,10 @@
 // "Sơ đồ bàn": Bảng bar, dãy = columns, bàn = rows. Seats keep their size when marked (no layout shift).
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { vi } from '../../constants/vi';
 import type { Flag } from '../../lib/attention';
 import type { ClassSettings, Mark, Seat, Student } from '../../types/attendance';
 import { exception, seatKey, seatLine } from './status';
+import { moveSeatFocus, useSeatFit } from './useSeatFit';
 
 interface Props {
   students: Student[];
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export const SeatMap = memo(function SeatMap({ students, settings, marks, short, flags, match, arrange, pop, compact, onSeat }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
   const at = new Map<string, Student>();
   let cols = settings.groups, rows = settings.desksPerColumn, per: number = settings.seatsPerDesk;
   for (const s of students) {
@@ -32,6 +34,7 @@ export const SeatMap = memo(function SeatMap({ students, settings, marks, short,
   const colList = compact
     ? [...new Set(students.flatMap((s) => (s.seat ? [s.seat.col] : [])))].sort((a, b) => a - b)
     : Array.from({ length: cols }, (_, c) => c);
+  useSeatFit(ref, rows);
   const desks = [];
   for (let r = 0; r < rows; r++) {
     for (const [ci, c] of colList.entries()) {
@@ -67,7 +70,7 @@ export const SeatMap = memo(function SeatMap({ students, settings, marks, short,
     }
   }
   return (
-    <div className="map">
+    <div className="map" ref={ref} onKeyDown={(e) => { if (!e.altKey && !e.ctrlKey && !e.metaKey && moveSeatFocus(e.currentTarget, e.key)) e.preventDefault(); }}>
       <div className="board">{vi.session.board}</div>
       <div className="map-scroll">
         <div className="desks" data-many={colList.length >= 5 ? '' : undefined} style={{ gridTemplateColumns: `repeat(${colList.length}, minmax(var(--colmin), ${compact ? '240px' : '1fr'}))` }}>

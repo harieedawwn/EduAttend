@@ -1,7 +1,7 @@
 export { Button } from './Button';
 export { Segmented } from './Segmented';
 export { Sheet } from './Sheet';
-export { ToastHost, useToast } from './Toast';
+export { ToastHost, useToast, runToastUndo } from './Toast';
 export { Count } from './Count';
 export { Stamp } from './Stamp';
 export { StatusPill } from './StatusPill';

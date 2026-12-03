@@ -1,0 +1,12 @@
+/* Settings → Màu giao diện. Swatches render each palette with its own tokens (data-palette on the swatch). */
+.look { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.look-opt { display: grid; gap: var(--s2); justify-items: stretch; padding: var(--s2); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); text-align: center; transition: scale var(--d-press) var(--ease-out); }
+[data-theme="dark"] .look-opt { border: 1px solid var(--line); }
+.look-opt:active { scale: 0.97; }
+.look-opt[aria-checked="true"] { box-shadow: 0 0 0 2px var(--focus); }
+.look-sw { display: grid; grid-template-rows: 1fr auto; gap: var(--s1); height: 64px; padding: var(--s2); border-radius: var(--r-md); background: var(--bg); color-scheme: inherit; }
+.look-sw-card { border-radius: var(--r-xs); background: var(--surface); box-shadow: var(--shadow); }
+[data-theme="dark"] .look-sw-card { border: 1px solid var(--line); }
+.look-sw-btn { height: 12px; border-radius: var(--r-xs); background: var(--brand); }
+.look-l { font-size: var(--fs-sm); font-weight: 600; line-height: var(--lh-tight); }
+.look-mode { margin-top: var(--s3); }

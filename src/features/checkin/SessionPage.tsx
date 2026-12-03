@@ -1,8 +1,8 @@
 // Session screen (product.md §5.4): default present, tap the exceptions, close with a stamp.
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRoute } from 'wouter';
-import { Search } from 'lucide-react';
-import { Segmented, useToast } from '../../ui';
+import { ClipboardCopy, Search } from 'lucide-react';
+import { Button, Segmented, runToastUndo, useToast } from '../../ui';
 import { vi } from '../../constants/vi';
 import { hhmm } from '../../db/ids';
 import { closeSession, markStudent, moveSeat, reopenSession, setGroupDone } from '../../db/actions';
@@ -24,7 +24,9 @@ import { SlotSheet } from './SlotSheet';
 import { CloseAnywaySheet, CopySheet, GroupProgress, SessionFooter } from './SessionFooter';
 import { unfinishedGroups } from './groupProgress';
 import { useToday } from './useToday';
+import { SummaryPanel } from './SummaryPanel';
 import './checkin.css';
+import './desktop.css';
 
 const Camera = lazy(() => import('../scan/Camera')); // camera, detector and wasm load only when scanning starts
 
@@ -96,8 +98,18 @@ export function SessionPage() {
     setOpenId(s.id);
   }, [arrange, closed, role, toast]);
 
+  useEffect(() => { // Ctrl/⌘+Z = Hoàn tác (outside text fields)
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]')) return;
+      if (runToastUndo()) e.preventDefault();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
   if (d === null) return <main className="ck"><div className="empty"><p>{vi.session.emptyNoClass}</p></div></main>;
-  if (!d) return <main className="ck" aria-busy="true" />;
+  if (!d) return <main className="ck" aria-busy="true"><div className="ck-skel" aria-hidden="true"><i /><i /><b>{Array.from({ length: 24 }, (_, i) => <i key={i} />)}</b></div></main>;
 
   // scan mode: a student counts only once scanned (or marked), not by default
   const present = students.filter((s) => { const m = d.marks.get(s.id); return scanMode ? !!m && !isAbsent(m.status) : !isAbsent(m?.status); }).length;
@@ -123,6 +135,7 @@ export function SessionPage() {
 
   return (
     <main className={`ck${arranging ? ' arranging' : ''}`}>
+      <div className="ck-main">
       <SessionHeader
         classId={classId} name={d.cls.name} date={date} slot={slot} present={present} total={students.length} session={d.session}
         showBack={(classes?.length ?? 0) > 1} canArrange={role === 'owner' && v === 'map' && !arranging} canRoster={role === 'owner'} canCards={role === 'owner' && scanMode} canReport={role === 'owner' || role === 'class'}
@@ -149,6 +162,12 @@ export function SessionPage() {
             ? <SeatMap students={students} settings={d.cls.settings} marks={d.marks} short={d.short} flags={d.flags} match={match} arrange={arrange} pop={pop} compact={role === 'group'} onSeat={onSeat} />
             : <GroupList students={students} groups={groups} marks={d.marks} flags={d.flags} match={match} pop={pop} onRow={(s) => onSeat(s, s.seat ?? { col: 0, row: 0, pos: 0 })} />}
       </div>
+      </div>
+      <aside className="ck-side">
+      <SummaryPanel students={students} marks={d.marks} unscanned={unscanned.length} onPick={(s) => onSeat(s, s.seat ?? { col: 0, row: 0, pos: 0 })} />
+      {!closed && role !== 'group' && !arranging && students.length > 0 && (
+        <div className="ck-side-copy"><Button variant="secondary" block sound="select" onClick={() => void doCopy()}><ClipboardCopy size={20} strokeWidth={1.75} aria-hidden="true" />{vi.session.copyReport}</Button></div>
+      )}
       <SessionFooter
         role={role} myGroup={d.cls.myGroup} groupMode={mode === 'group'} session={d.session} arranging={arranging}
         scanMode={scanMode} scanning={scanning} onScan={() => { sound.play('toggle'); setScanning((x) => !x); }}
@@ -157,6 +176,7 @@ export function SessionPage() {
         onCopy={() => void doCopy()} onArrangeDone={() => setArrange(undefined)}
         onGroupDone={() => { void setGroupDone(classId, date, slot, mode, d.cls.myGroup ?? 1, true, by); }}
       />
+      </aside>
       <MarkSheet offerPresent={scanMode} student={openStudent} mark={openStudent ? d.marks.get(openStudent.id) : undefined} flags={openStudent ? d.flags.get(openStudent.id) : undefined} onPick={onPick} onClose={() => setOpenId(undefined)} />
       <SlotSheet open={slotOpen} value={slot} onClose={() => setSlotOpen(false)} onPick={(s) => { setSlot(s); setSlotOpen(false); }} />
       <CloseAnywaySheet groups={pending} onClose={() => setPending([])} onWait={() => setPending([])} onConfirm={() => { setPending([]); closeNow(); }} />

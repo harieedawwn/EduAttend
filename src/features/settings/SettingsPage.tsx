@@ -1,15 +1,16 @@
 import { Link } from 'wouter';
 import { ArrowLeft } from 'lucide-react';
 import { vi } from '../../constants/vi';
-import { usePrefs, type ThemePref } from '../../app/prefs';
-import { Segmented, Switch } from '../../ui';
+import { usePrefs } from '../../app/prefs';
+import { Switch } from '../../ui';
+import { LookSection } from './LookSection';
+import './settings.css';
 import { ClassSection } from './ClassSection';
 import { AppSection } from './AppSection';
 import { SyncSection } from '../people/SyncSection';
 
 export function SettingsPage() {
-  const { sound, vibrate, theme, set } = usePrefs();
-  const themes = (['system', 'light', 'dark'] as ThemePref[]).map((v) => ({ value: v, label: vi.settings.themes[v] }));
+  const { sound, vibrate, set } = usePrefs();
   return (
     <main className="page">
       <header className="top">
@@ -20,8 +21,7 @@ export function SettingsPage() {
         <div className="row"><span className="row-t">{vi.settings.sound}</span><Switch label={vi.settings.sound} checked={sound} onChange={(v) => void set({ sound: v })} /></div>
         <div className="row"><span className="row-t">{vi.settings.vibrate}</span><Switch label={vi.settings.vibrate} checked={vibrate} onChange={(v) => void set({ vibrate: v })} /></div>
       </div>
-      <h2 className="h2">{vi.settings.theme}</h2>
-      <Segmented label={vi.settings.theme} value={theme} options={themes} onChange={(v) => void set({ theme: v })} />
+      <LookSection />
       <ClassSection />
       <SyncSection />
       <AppSection />

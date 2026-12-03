@@ -22,6 +22,16 @@ export function useToast() {
   };
 }
 
+/** Ctrl+Z: run the visible toast's Hoàn tác, if any. Returns whether it did. */
+export function runToastUndo(): boolean {
+  const { undo, show } = useStore.getState();
+  if (!show || !undo) return false;
+  sound.play('undo');
+  undo();
+  useStore.setState({ show: false });
+  return true;
+}
+
 export function ToastHost() {
   const { text, undo, action, show } = useStore();
   useEffect(() => () => clearTimeout(timer), []);

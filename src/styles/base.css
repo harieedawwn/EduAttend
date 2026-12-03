@@ -14,7 +14,7 @@
   --color-*: initial;
   --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2);
   --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-line: var(--line);
-  --color-brand: var(--brand); --color-on-brand: var(--on-brand); --color-wood: var(--wood); --color-wood-ink: var(--wood-ink);
+  --color-brand: var(--brand); --color-on-brand: var(--on-brand); --color-accent: var(--accent); --color-seal: var(--seal);
   --color-flag: var(--flag);
   --font-sans: var(--font);
   --radius-*: initial;
@@ -30,7 +30,9 @@ body {
 }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-::selection { background: color-mix(in oklch, var(--wood) 45%, transparent); }
+::selection { background: color-mix(in oklch, var(--focus) 28%, transparent); }
+/* theme/palette switch: the new look grows as a circle from the tap point (src/app/themeSwitch.ts) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .num { font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 svg.lucide { flex: none; }

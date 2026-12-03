@@ -3,7 +3,6 @@ import { Download } from 'lucide-react';
 import { vi } from '../../constants/vi';
 import { Button, Sheet, useToast } from '../../ui';
 import { isElectron } from '../env';
-import { syncElectronTheme } from '../electronTheme';
 import { APK_URL } from '../urls';
 import { openExternal } from '../openExternal';
 import { applyNow, consumeUpdated, startUpdates, useUpdate } from './index';
@@ -15,7 +14,6 @@ export function UpdateHost() {
 
   useEffect(() => {
     startUpdates();
-    syncElectronTheme();
     void consumeUpdated().then((u) => {
       if (u) toast.show(vi.update.updated(u.version), undefined, { label: vi.update.whatsNew, run: () => setNotes(u) });
     });

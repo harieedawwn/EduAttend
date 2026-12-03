@@ -1,0 +1,39 @@
+/* Session screen, two panes from 900 px: seat map fills the height on the left, a 320 px panel on the right with
+   who is missing, the report copy and the primary action. Below 900 px both wrappers vanish (display: contents). */
+.ck-main, .ck-side { display: contents; }
+.ck-sum, .ck-side-copy { display: none; }
+.mk-k { display: none; }
+
+@media (min-width: 900px) {
+  .ck { max-width: 1600px; height: 100dvh; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+  .ck-main { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  .ck-side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
+  .ck-sum { display: block; flex: 1; min-height: 0; overflow-y: auto; padding: var(--s5) var(--s4) var(--s3); }
+  .ck-side-copy { display: block; padding: 0 var(--s4); }
+  .ck-side .ck-foot { position: static; flex-direction: column; background: none; box-shadow: none; padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom)); }
+  .ck-side .ck-foot .btn { width: 100%; }
+
+  .ck-sum-ok { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+  .ck-sum-g + .ck-sum-g, .ck-sum-ok + .ck-sum-g { margin-top: var(--s5); }
+  .ck-sum-h { display: flex; justify-content: space-between; margin: 0 0 var(--s1); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+  .ck-sum-r { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s1) var(--s2); margin: 0 calc(var(--s2) * -1); width: calc(100% + var(--s4)); border-radius: var(--r-sm); text-align: left; line-height: 1.3; transition: background-color var(--d-fast) ease; }
+  .ck-sum-r:hover { background: var(--surface-2); }
+  .ck-sum-r::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .ck-sum-r[data-s^="late"]::before { background: var(--late-fg); }
+  .ck-sum-r[data-s="abs_ex"]::before { background: var(--ex-fg); }
+  .ck-sum-r[data-s="abs_unex"]::before { background: var(--unex-fg); }
+  .ck-sum-n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ck-sum-t { flex: none; font-size: var(--fs-sm); color: var(--ink-2); }
+
+  /* seats grow to fill the height (useSeatFit sets --seat-h), names on one line at 15 px */
+  .ck-main .desks { --colmin: 120px; }
+  .ck-main .seat { height: var(--seat-h, 64px); font-size: 15px; border-radius: var(--r-md); }
+  .ck-main .seat-n { display: block; white-space: nowrap; text-overflow: ellipsis; }
+  .ck-main .seat-t { font-size: var(--fs-xs); }
+  .ck-main .grps { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+  body:has(.ck-side) .toast { right: calc(320px + var(--s3)); bottom: var(--s5); }
+}
+@media (min-width: 900px) and (pointer: fine) {
+  .mk-k { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: var(--s2); padding: 0 4px; border-radius: var(--r-xs); font: inherit; font-size: var(--fs-xs); font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; opacity: 0.7; }
+}

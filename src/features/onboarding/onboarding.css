@@ -7,7 +7,7 @@
 .ge-n { width: 24px; text-align: right; color: var(--ink-2); font-size: var(--fs-sm); flex: none; }
 .ge-in { flex: 1; min-width: 0; }
 .ge-tag { min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s2); border-radius: var(--r-md); color: var(--ink-2); display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; text-align: center; }
-.ge-tag.on { background: color-mix(in oklch, var(--wood) 30%, var(--surface)); color: var(--wood-ink); }
+.ge-tag.on { background: var(--accent-soft); color: var(--ink); }
 .paste-in { min-height: 140px; padding: var(--s3) var(--s4); resize: vertical; line-height: 1.4; }
 .paste-prev { margin: 0; padding: var(--s3) var(--s3) var(--s3) var(--s6); max-height: 28dvh; overflow-y: auto; background: var(--surface-2); border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.5; }
 .paste-prev li { overflow-wrap: anywhere; }

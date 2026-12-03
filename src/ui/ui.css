@@ -33,8 +33,7 @@ button.icon-btn:active { scale: 0.94; background: var(--surface-2); }
 .toast { position: fixed; left: var(--s3); right: var(--s3); bottom: calc(88px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto; z-index: 70; display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s4); min-height: 52px; border-radius: var(--r-md); background: var(--ink); color: var(--surface); font-size: var(--fs-sm); opacity: 0; translate: 0 12px; pointer-events: none; transition: opacity 200ms var(--ease-out), translate 240ms var(--ease-out); }
 .toast.show { opacity: 1; translate: 0 0; pointer-events: auto; }
 .toast-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.toast-b { min-height: 40px; padding: 0 var(--s3); border-radius: var(--r-sm); font-weight: 600; color: var(--wood); display: flex; gap: 6px; align-items: center; }
-[data-theme="dark"] .toast-b { color: var(--on-brand); }
+.toast-b { min-height: 40px; padding: 0 var(--s3); border-radius: var(--r-sm); font-weight: 600; color: var(--toast-action); display: flex; gap: 6px; align-items: center; }
 
 .count { font-size: var(--fs-2xl); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; display: inline-block; }
 .count small { font-size: var(--fs-lg); color: var(--ink-2); font-weight: 500; }
@@ -42,7 +41,7 @@ button.icon-btn:active { scale: 0.94; background: var(--surface-2); }
 .count-n-anim { animation: count-in 220ms var(--ease-out); }
 @keyframes count-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 
-.stamp { display: inline-block; white-space: nowrap; font-size: var(--fs-xs); font-weight: 700; color: var(--wood-ink); border: 2px solid var(--wood); border-radius: var(--r-xs); padding: 1px var(--s2); rotate: -5deg; background: var(--surface); opacity: 0; scale: 1.25; }
+.stamp { display: inline-block; white-space: nowrap; font-size: var(--fs-xs); font-weight: 700; color: var(--seal); border: 2px solid var(--seal); border-radius: var(--r-xs); padding: 1px var(--s2); rotate: -5deg; background: var(--surface); opacity: 0; scale: 1.25; }
 .stamp.show { opacity: 1; scale: 1; transition: opacity 160ms ease, scale 280ms var(--ease-spring); }
 
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 var(--s3); border-radius: 999px; /* slop-ok: status pill is one of the two allowed pill uses */ background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; }
@@ -72,5 +71,5 @@ button.icon-btn:active { scale: 0.94; background: var(--surface-2); }
 
 .switch { width: 52px; height: 32px; border-radius: 16px; background: var(--surface-2); position: relative; transition: background-color var(--d-fast) ease; flex: none; }
 .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink-2); transition: translate var(--d-fast) var(--ease-out), background-color var(--d-fast) ease; }
-.switch[aria-checked="true"] { background: var(--brand); }
-.switch[aria-checked="true"]::after { translate: 20px 0; background: var(--on-brand); }
+.switch[aria-checked="true"] { background: var(--focus); } /* on = selection: blue ink, so red stays for the one primary */
+.switch[aria-checked="true"]::after { translate: 20px 0; background: var(--surface); }

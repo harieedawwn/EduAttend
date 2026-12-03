@@ -19,6 +19,8 @@ interface Props {
 }
 
 const REASONS: Reason[] = ['om', 'gia_dinh', 'khac'];
+const KEYS: Record<string, MarkStatus> = { 1: 'late_ex', 2: 'late_unex', 3: 'abs_ex', 4: 'abs_unex' };
+const KEY_OF = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [v, k])) as Partial<Record<MarkStatus, string>>;
 
 export function MarkSheet({ student, mark, flags, onPick, onClose, offerPresent }: Props) {
   // keep the last student while the sheet slides away
@@ -29,10 +31,24 @@ export function MarkSheet({ student, mark, flags, onPick, onClose, offerPresent 
   const [time, setTime] = useState(hhmm());
   useEffect(() => { if (student) { setReason(mark?.reason); setTime(hhmm()); } }, [student, mark?.reason]);
   const ex = exception(m);
+  const pickRef = useRef<(st: MarkStatus) => void>(() => {});
+  useEffect(() => { // keyboard: 1–4 = the four statuses, in the order they appear
+    if (!student) return;
+    const onKey = (e: KeyboardEvent) => {
+      const st = KEYS[e.key];
+      if (!st || e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && e.target.closest('input, textarea'))) return;
+      e.preventDefault();
+      pickRef.current(st);
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [student]);
   const pick = (st: MarkStatus) => { sound.play('select'); onPick(st, st === 'present' ? undefined : reason, st.startsWith('late') ? time : undefined); };
-  const btn = (st: MarkStatus, cls: string, label: string) => (
-    <button type="button" className={`mk-b ${cls}`} aria-pressed={ex === st} onClick={() => pick(st)}>{label}</button>
-  );
+  pickRef.current = pick;
+  const btn = (st: MarkStatus, cls: string, label: string) => {
+    const k = KEY_OF[st];
+    return <button type="button" className={`mk-b ${cls}`} aria-pressed={ex === st} aria-keyshortcuts={k} onClick={() => pick(st)}>{label}{k && <kbd className="mk-k" aria-hidden="true">{k}</kbd>}</button>;
+  };
   return (
     <Sheet open={!!student} onClose={onClose} title={s?.name ?? ''}>
       <div className="mk-h">

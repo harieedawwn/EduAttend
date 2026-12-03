@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('eduattend', {
   version,
   saveFile: (name: string, data: ArrayBuffer): Promise<boolean> => ipcRenderer.invoke('eduattend:saveFile', name, data),
   openExternal: (url: string) => ipcRenderer.send('eduattend:openExternal', url),
-  setTheme: (theme: 'light' | 'dark') => ipcRenderer.send('eduattend:theme', theme),
+  setTheme: (theme: 'light' | 'dark', bg?: string) => ipcRenderer.send('eduattend:theme', theme, bg),
   checkForUpdates: (): Promise<'none' | 'ready' | 'error'> => ipcRenderer.invoke('eduattend:checkUpdate'),
   restartToUpdate: () => ipcRenderer.send('eduattend:restart'),
   onUpdateReady: (cb: (version: string) => void) => {

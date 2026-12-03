@@ -7,7 +7,8 @@ import path from 'node:path';
 
 const ORIGIN = 'app://eduattend';
 const ROOT = path.join(app.getAppPath(), 'dist');
-const BG = { light: '#F3F7F4', dark: '#101D16' } as const; // tokens --bg, light / dark
+const BG = { light: '#FAF6F1', dark: '#251F1C' } as const; // tokens --bg of the default palette (son), light / dark
+const HEX = /^#[0-9a-f]{6}$/i;
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
@@ -18,7 +19,7 @@ const MIME: Record<string, string> = {
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
 // ---- window state (size, position, theme background) in userData/window.json ----
-interface WinState { width: number; height: number; x?: number; y?: number; maximized?: boolean; theme: 'light' | 'dark' }
+interface WinState { width: number; height: number; x?: number; y?: number; maximized?: boolean; theme: 'light' | 'dark'; bg?: string }
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 function loadState(): WinState {
   const def: WinState = { width: 420, height: 800, theme: 'light' };
@@ -47,7 +48,7 @@ function createWindow() {
   const st = loadState();
   win = new BrowserWindow({
     width: st.width, height: st.height, x: st.x, y: st.y, minWidth: 380, minHeight: 600,
-    backgroundColor: BG[st.theme], show: false, autoHideMenuBar: true,
+    backgroundColor: st.bg && HEX.test(st.bg) ? st.bg : BG[st.theme], show: false, autoHideMenuBar: true,
     icon: path.join(app.getAppPath(), 'build', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false,
@@ -82,10 +83,11 @@ ipcMain.handle('eduattend:saveFile', async (_e, name: unknown, data: unknown) =>
   return true;
 });
 ipcMain.on('eduattend:openExternal', (_e, url: unknown) => { if (typeof url === 'string') openExternal(url); });
-ipcMain.on('eduattend:theme', (_e, theme: unknown) => {
+ipcMain.on('eduattend:theme', (_e, theme: unknown, bg: unknown) => {
   if (theme !== 'light' && theme !== 'dark') return;
-  win?.setBackgroundColor(BG[theme]);
-  saveState({ ...loadState(), theme });
+  const color = typeof bg === 'string' && HEX.test(bg) ? bg : BG[theme];
+  win?.setBackgroundColor(color);
+  saveState({ ...loadState(), theme, bg: color });
 });
 ipcMain.handle('eduattend:checkUpdate', async () => {
   if (!app.isPackaged) return 'none';

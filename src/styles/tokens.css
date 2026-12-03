@@ -1,76 +1,98 @@
-/* EduAttend design tokens. Concept: the classroom's own materials — chalkboard green (bảng),
-   chalk (phấn), honey wood (bàn gỗ). Light = a clean register page; dark = the chalkboard itself.
-   Colours are defined in OKLCH; neutrals are tinted toward the board green. See docs/DESIGN.md. */
-:root {
-  color-scheme: light;
-  --font: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-
-  /* surfaces (60-30-10: bg ≈60 %, surfaces ≈30 %, brand ≈10 % — only what should be tapped) */
-  --bg: oklch(0.972 0.006 150);
-  --surface: oklch(0.995 0.003 150);
-  --surface-2: oklch(0.945 0.009 150);
-  --ink: oklch(0.24 0.02 160);
-  --ink-2: oklch(0.45 0.02 160);
-  --line: oklch(0.24 0.02 160 / 0.11);
-  --scrim: oklch(0.2 0.02 160 / 0.34);
-  --shadow: 0 1px 2px oklch(0.2 0.02 160 / 0.08), 0 6px 18px -6px oklch(0.2 0.02 160 / 0.14);
-
-  /* brand */
-  --brand: oklch(0.42 0.075 162);        /* bảng xanh */
-  --brand-press: oklch(0.37 0.07 163);
-  --on-brand: oklch(0.97 0.02 95);       /* phấn */
-  --wood: oklch(0.76 0.11 68);           /* bàn gỗ: stamp, highlights, icon */
-  --wood-ink: oklch(0.42 0.09 58);
-  --focus: oklch(0.55 0.11 160);
-
-  /* attendance states: matched lightness, always paired with a text label (never colour alone) */
-  --late-bg: oklch(0.94 0.055 82);   --late-fg: oklch(0.45 0.1 62);
-  --ex-bg: oklch(0.94 0.035 240);    --ex-fg: oklch(0.45 0.1 250);
-  --unex-bg: oklch(0.93 0.045 22);   --unex-fg: oklch(0.48 0.15 27);
-  --flag: oklch(0.7 0.15 55);        /* "cần hỏi thăm" dot */
-
-  /* type scale (ratio ≈1.2), line heights roomy for stacked Vietnamese diacritics */
-  --fs-xs: 12px; --fs-sm: 13.5px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 28px; --fs-3xl: 34px;
-  --lh-tight: 1.2; --lh-body: 1.55;
-
-  /* spacing (4-based) and radius per level: inner = outer − padding */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-sheet: 24px;
-
-  /* motion: calm product, soft and quick */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* one-time moments only (splash, stamp) */
-  --d-press: 120ms; --d-fast: 180ms; --d-sheet: 320ms; --d-page: 260ms;
-
-  --tap: 44px; /* minimum hit size */
+/* EduAttend design tokens — concept "Giấy và mực": the icon's cream paper, blue ink and red drop. See docs/DESIGN.md.
+   Palettes: data-palette = son (default, the user's pick: red seal leads, blue for selection/focus)
+   | muc (blue ink leads, red only as the signature) | trang (cool white, blue). Each has light and dark (data-theme).
+   Red is the signature in every palette: --seal (stamp, "Đã chốt") is always the red of the icon's drop.
+   Colours in OKLCH; neutrals tinted toward the ink hue. No colour, radius or duration outside this file. */
+:root{
+  --font:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --fs-xs:12px;--fs-sm:13.5px;--fs-md:16px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:28px;--fs-3xl:34px;--lh-tight:1.2;--lh-body:1.55;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --r-xs:8px;--r-sm:10px;--r-md:14px;--r-lg:20px;--r-sheet:24px;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--ease-move:cubic-bezier(.77,0,.175,1);--ease-spring:cubic-bezier(.34,1.36,.64,1);
+  --d-press:120ms;--d-fast:180ms;--d-sheet:320ms;--d-page:260ms;--d-reveal:480ms;--tap:44px;
+  /* icon colours, fixed */
+  --icon-blue:#2253D1;--icon-red:#EC4F39;--icon-cream:#FDFBF4;
 }
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: oklch(0.215 0.022 162);
-  --surface: oklch(0.255 0.025 162);
-  --surface-2: oklch(0.295 0.027 162);
-  --ink: oklch(0.95 0.012 100);           /* phấn trắng */
-  --ink-2: oklch(0.78 0.02 140);
-  --line: oklch(0.95 0.012 100 / 0.12);
-  --scrim: oklch(0.1 0.02 160 / 0.5);
-  --shadow: none;                          /* depth by lighter surfaces in dark */
-
-  --brand: oklch(0.78 0.11 70);            /* on the board, the primary is the wooden frame */
-  --brand-press: oklch(0.72 0.11 66);
-  --on-brand: oklch(0.24 0.04 60);
-  --wood: oklch(0.78 0.11 70);
-  --wood-ink: oklch(0.86 0.08 75);
-  --focus: oklch(0.82 0.1 75);
-
-  --late-bg: oklch(0.36 0.06 75);   --late-fg: oklch(0.9 0.09 82);
-  --ex-bg: oklch(0.34 0.05 245);    --ex-fg: oklch(0.88 0.06 240);
-  --unex-bg: oklch(0.35 0.07 25);   --unex-fg: oklch(0.88 0.08 25);
-  --flag: oklch(0.78 0.14 60);
+/* ---------- MỰC: paper + blue ink, red is the signature ---------- */
+:root,[data-palette="muc"]{
+  color-scheme:light;
+  --bg:oklch(.975 .007 85);--surface:oklch(.997 .003 85);--surface-2:oklch(.948 .009 85);
+  --ink:oklch(.24 .035 265);--ink-2:oklch(.47 .03 265);--line:oklch(.24 .035 265/.11);--scrim:oklch(.2 .03 265/.36);
+  --shadow:0 1px 2px oklch(.2 .03 265/.07),0 8px 20px -8px oklch(.2 .03 265/.16);
+  --brand:oklch(.49 .2 264);--brand-press:oklch(.43 .19 264);--on-brand:#fff;--focus:oklch(.55 .2 264);
+  --accent:oklch(.63 .2 33);--accent-soft:oklch(.95 .03 33);
+  --desk:oklch(.955 .012 264);--seat:var(--surface);
+  --late-bg:oklch(.95 .055 85);--late-fg:oklch(.46 .1 65);
+  --ex-bg:oklch(.945 .035 295);--ex-fg:oklch(.45 .14 295);
+  --unex-bg:oklch(.945 .035 27);--unex-fg:oklch(.5 .18 28);
+  --flag:oklch(.63 .2 33);--seal:var(--accent);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  :root { --d-press: 0ms; --d-fast: 0ms; --d-sheet: 0ms; --d-page: 0ms; }
+[data-palette="muc"][data-theme="dark"],:root[data-theme="dark"]:not([data-palette]){
+  color-scheme:dark;
+  --bg:oklch(.17 .025 265);--surface:oklch(.21 .028 265);--surface-2:oklch(.255 .03 265);
+  --ink:oklch(.95 .01 85);--ink-2:oklch(.76 .02 265);--line:oklch(.95 .01 85/.11);--scrim:oklch(.08 .02 265/.55);--shadow:none;
+  --brand:oklch(.7 .15 262);--brand-press:oklch(.64 .15 262);--on-brand:oklch(.16 .03 265);--focus:oklch(.75 .14 262);
+  --accent:oklch(.71 .17 33);--accent-soft:oklch(.3 .06 33);
+  --desk:oklch(.235 .035 265);--seat:oklch(.28 .032 265);
+  --late-bg:oklch(.33 .06 75);--late-fg:oklch(.9 .09 85);
+  --ex-bg:oklch(.32 .06 295);--ex-fg:oklch(.88 .07 295);
+  --unex-bg:oklch(.33 .08 25);--unex-fg:oklch(.88 .08 25);
+  --flag:oklch(.71 .17 33);--seal:var(--accent);
 }
+/* ---------- SON: the red seal leads (Chốt buổi = stamping), blue for selection ---------- */
+[data-palette="son"]{
+  color-scheme:light;
+  --bg:oklch(.975 .008 70);--surface:oklch(.997 .003 70);--surface-2:oklch(.948 .01 70);
+  --ink:oklch(.25 .03 30);--ink-2:oklch(.48 .025 30);--line:oklch(.25 .03 30/.11);--scrim:oklch(.2 .03 30/.36);
+  --shadow:0 1px 2px oklch(.2 .03 30/.07),0 8px 20px -8px oklch(.2 .03 30/.16);
+  --brand:oklch(.56 .2 31);--brand-press:oklch(.5 .19 31);--on-brand:#fff;--focus:oklch(.49 .2 264);
+  --accent:oklch(.49 .2 264);--accent-soft:oklch(.95 .03 264);
+  --desk:oklch(.955 .012 50);--seat:var(--surface);
+  --late-bg:oklch(.95 .055 85);--late-fg:oklch(.46 .1 65);
+  --ex-bg:oklch(.945 .035 264);--ex-fg:oklch(.45 .16 264);
+  --unex-bg:oklch(.945 .035 27);--unex-fg:oklch(.5 .18 28);
+  --flag:oklch(.56 .2 31);--seal:var(--brand);
+}
+[data-palette="son"][data-theme="dark"]{
+  color-scheme:dark;
+  /* softened: warm graphite instead of red-black, coral instead of deep red */
+  --bg:oklch(.245 .01 50);--surface:oklch(.285 .011 50);--surface-2:oklch(.325 .012 50);
+  --ink:oklch(.95 .008 70);--ink-2:oklch(.79 .015 50);--line:oklch(.95 .008 70/.1);--scrim:oklch(.1 .01 50/.5);--shadow:none;
+  --brand:oklch(.75 .12 33);--brand-press:oklch(.7 .12 33);--on-brand:oklch(.22 .03 30);--focus:oklch(.78 .09 255);
+  --accent:oklch(.78 .09 255);--accent-soft:oklch(.34 .04 255);
+  --desk:oklch(.27 .011 50);--seat:oklch(.315 .012 50);
+  --late-bg:oklch(.38 .05 78);--late-fg:oklch(.92 .07 85);
+  --ex-bg:oklch(.37 .045 260);--ex-fg:oklch(.91 .05 255);
+  --unex-bg:oklch(.385 .06 30);--unex-fg:oklch(.92 .06 30);
+  --flag:oklch(.75 .12 33);--seal:var(--brand);
+}
+/* ---------- TRẮNG: cool white, blue, neutral greys; red only as the dot ---------- */
+[data-palette="trang"]{
+  color-scheme:light;
+  --bg:oklch(.982 .003 265);--surface:#fff;--surface-2:oklch(.955 .006 265);
+  --ink:oklch(.22 .025 265);--ink-2:oklch(.48 .02 265);--line:oklch(.22 .025 265/.1);--scrim:oklch(.2 .02 265/.36);
+  --shadow:0 1px 2px oklch(.2 .02 265/.06),0 6px 16px -6px oklch(.2 .02 265/.12);
+  --brand:oklch(.52 .21 262);--brand-press:oklch(.46 .2 262);--on-brand:#fff;--focus:oklch(.55 .21 262);
+  --accent:oklch(.63 .2 33);--accent-soft:oklch(.95 .03 33);
+  --desk:oklch(.965 .006 265);--seat:#fff;
+  --late-bg:oklch(.95 .055 85);--late-fg:oklch(.46 .1 65);
+  --ex-bg:oklch(.945 .035 295);--ex-fg:oklch(.45 .14 295);
+  --unex-bg:oklch(.945 .035 27);--unex-fg:oklch(.5 .18 28);
+  --flag:oklch(.63 .2 33);--seal:var(--accent);
+}
+[data-palette="trang"][data-theme="dark"]{
+  color-scheme:dark;
+  --bg:oklch(.15 .006 265);--surface:oklch(.195 .008 265);--surface-2:oklch(.24 .01 265);
+  --ink:oklch(.96 .004 265);--ink-2:oklch(.74 .01 265);--line:oklch(.96 .004 265/.1);--scrim:oklch(.05 .01 265/.6);--shadow:none;
+  --brand:oklch(.68 .16 262);--brand-press:oklch(.62 .16 262);--on-brand:oklch(.14 .02 265);--focus:oklch(.72 .15 262);
+  --accent:oklch(.71 .17 33);--accent-soft:oklch(.3 .06 33);
+  --desk:oklch(.22 .01 265);--seat:oklch(.27 .012 265);
+  --late-bg:oklch(.33 .06 75);--late-fg:oklch(.9 .09 85);
+  --ex-bg:oklch(.32 .06 295);--ex-fg:oklch(.88 .07 295);
+  --unex-bg:oklch(.33 .08 25);--unex-fg:oklch(.88 .08 25);
+  --flag:oklch(.71 .17 33);--seal:var(--accent);
+}
+/* toast: ink chip; its action takes the brand hue, lifted (light) or deepened (dark) to read on it */
+:root{--toast-action:color-mix(in oklch,var(--brand) 45%,white)}
+[data-theme="dark"]{--toast-action:color-mix(in oklch,var(--brand) 62%,black)}
+@media (prefers-reduced-motion:reduce){:root{--d-press:0ms;--d-fast:0ms;--d-sheet:0ms;--d-page:0ms;--d-reveal:0ms}}
