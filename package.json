@@ -12,7 +12,7 @@
     "electron:build": "node tools/build-electron.mjs",
     "electron:dist": "npm run build && npm run electron:build && electron-builder --win --publish never",
     "ota": "node tools/make-ota.mjs",
-    "icons:ico": "node tools/make-ico.mjs"
+    "icons": "node tools/icon/build-icons.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",
