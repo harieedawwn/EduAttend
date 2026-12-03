@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T11:08Z
 Needs: P02, P05
 Touches: src/sync/**, src/features/people/**, src/features/onboarding/join.ts, src/db/actions.ts (apply-remote), src/app/statusbar/**
 Model: Sonnet 5.5 · high — offline queue, cursors and conflict edges are where silent data loss hides
