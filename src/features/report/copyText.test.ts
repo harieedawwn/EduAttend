@@ -22,4 +22,9 @@ describe('reportText', () => {
   it('fully present class', () => {
     expect(reportText('10A1', '2026-12-03', 'T3', students, [])).toBe('10A1, tiết 3 03/12/2026\nCó mặt: 45/45. Đủ lớp.');
   });
+  it('"Đủ lớp." only when nobody is absent or late (bugs-1.0 #14)', () => {
+    expect(reportText('10A1', '2026-12-03', 'S', students, [m(3, 'late_ex', { time: '07:30' })])).not.toContain('Đủ lớp');
+    expect(reportText('10A1', '2026-12-03', 'S', students, [m(3, 'abs_ex')])).not.toContain('Đủ lớp');
+    expect(reportText('10A1', '2026-12-03', 'S', students, [m(3, 'present')])).toContain('Đủ lớp.');
+  });
 });

@@ -190,15 +190,20 @@ export async function setGroupDone(classId: string, date: string, slot: Slot, mo
 
 const sameSeat = (a: Seat | null, b: Seat | null) => !!a && !!b && a.col === b.col && a.row === b.row && a.pos === b.pos;
 
-/** "Sắp chỗ": move a student to `to`; whoever sits there takes the student's old seat. */
-export async function moveSeat(studentId: string, to: Seat): Promise<void> {
-  await db.transaction('rw', db.students, db.outbox, db.meta, async () => {
+/** "Sắp chỗ": move a student to `to`; whoever sits there takes the student's old seat.
+ *  Dãy N is tổ N (bugs-1.0 #12): moving into another dãy changes `group` too (the swapped student follows the same rule).
+ *  Returns the new tổ of the moved student when it changed. */
+export async function moveSeat(studentId: string, to: Seat): Promise<number | undefined> {
+  return db.transaction('rw', db.students, db.outbox, db.meta, async () => {
     const a = await db.students.get(studentId);
-    if (!a || sameSeat(a.seat, to)) return;
+    if (!a || sameSeat(a.seat, to)) return undefined;
     const b = (await db.students.where('classId').equals(a.classId).toArray()).find((s) => !s.archived && s.id !== a.id && sameSeat(s.seat, to));
     const from = a.seat;
-    await putStudent({ ...a, seat: { ...to } });
-    if (b) await putStudent({ ...b, seat: from ? { ...from } : null });
+    const groupAt = (s: Student, seat: Seat | null) => (seat && seat.col + 1 !== s.group ? seat.col + 1 : s.group);
+    const newGroup = groupAt(a, to);
+    await putStudent({ ...a, seat: { ...to }, group: newGroup });
+    if (b) await putStudent({ ...b, seat: from ? { ...from } : null, group: groupAt(b, from) });
+    return newGroup !== a.group ? newGroup : undefined;
   });
 }
 

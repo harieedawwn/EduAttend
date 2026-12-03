@@ -17,7 +17,7 @@ export function reportText(className: string, date: LocalDate, slot: Slot, stude
   const pick = (...st: string[]) => students.filter((s) => st.includes(by.get(s.id)?.status ?? ''));
   const absEx = pick('abs_ex'), absUnex = pick('abs_unex'), late = pick('late_ex', 'late_unex');
   const total = students.length;
-  const lines = [T.head(className, slotText(slot), dmy(date)), T.present(total - absEx.length - absUnex.length, total)];
+  const lines = [T.head(className, slotText(slot), dmy(date)), T.present(total - absEx.length - absUnex.length, total, !absEx.length && !absUnex.length && !late.length)];
   if (absEx.length) lines.push(`${T.absEx(absEx.length)}: ${absEx.map(withReason).join(', ')}`);
   if (absUnex.length) lines.push(`${T.absUnex(absUnex.length)}: ${absUnex.map(withReason).join(', ')}`);
   if (late.length) {

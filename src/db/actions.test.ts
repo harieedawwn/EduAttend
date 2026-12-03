@@ -122,3 +122,21 @@ describe('limits and settings (bugs-1.0 #3, #4)', () => {
     for (const t of [db.classes, db.students, db.sessions, db.marks, db.outbox]) expect(await t.count()).toBe(0);
   });
 });
+
+describe('moveSeat across tổ (bugs-1.0 #12)', () => {
+  it('moving into another dãy changes the tổ; the swapped student follows', async () => {
+    const { createClass, moveSeat } = await import('./actions');
+    const cls = await createClass('10A1', { groups: 5 }, [{ name: 'An', group: 1 }, { name: 'Bình', group: 5 }]);
+    const [an, binh] = (await db.students.where('classId').equals(cls.id).sortBy('order'));
+    expect(await moveSeat(an!.id, binh!.seat!)).toBe(5);
+    expect((await db.students.get(an!.id))).toMatchObject({ group: 5, seat: binh!.seat });
+    expect((await db.students.get(binh!.id))).toMatchObject({ group: 1, seat: an!.seat });
+  });
+  it('moving inside the same dãy keeps the tổ and returns nothing', async () => {
+    const { createClass, moveSeat } = await import('./actions');
+    const cls = await createClass('10A1', {}, [{ name: 'An', group: 2 }]);
+    const an = (await db.students.where('classId').equals(cls.id).first())!;
+    expect(await moveSeat(an.id, { col: 1, row: 3, pos: 0 })).toBeUndefined();
+    expect((await db.students.get(an.id))!.group).toBe(2);
+  });
+});

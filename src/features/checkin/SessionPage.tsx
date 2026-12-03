@@ -4,7 +4,7 @@ import { useRoute } from 'wouter';
 import { Search } from 'lucide-react';
 import { Segmented, useToast } from '../../ui';
 import { vi } from '../../constants/vi';
-import { hhmm, localDate } from '../../db/ids';
+import { hhmm } from '../../db/ids';
 import { closeSession, markStudent, moveSeat, reopenSession, setGroupDone } from '../../db/actions';
 import { sound } from '../../sound/sound';
 import { haptic } from '../../platform/haptics';
@@ -21,7 +21,9 @@ import { SeatMap } from './SeatMap';
 import { GroupList } from './GroupList';
 import { MarkSheet } from './MarkSheet';
 import { SlotSheet } from './SlotSheet';
-import { CopySheet, GroupProgress, SessionFooter } from './SessionFooter';
+import { CloseAnywaySheet, CopySheet, GroupProgress, SessionFooter } from './SessionFooter';
+import { unfinishedGroups } from './groupProgress';
+import { useToday } from './useToday';
 import './checkin.css';
 
 const Camera = lazy(() => import('../scan/Camera')); // camera, detector and wasm load only when scanning starts
@@ -29,11 +31,11 @@ const Camera = lazy(() => import('../scan/Camera')); // camera, detector and was
 export function SessionPage() {
   const [, p] = useRoute('/c/:id');
   const classId = p?.id ?? '';
-  const [date] = useState(localDate);
+  const toast = useToast();
   const [slot, setSlot] = useState<Slot>(slotNow);
+  const date = useToday(() => { setSlot(slotNow()); setOpenId(undefined); toast.show(vi.session.newDay); }); // overnight (bugs-1.0 #15)
   const d = useCheckin(classId, date, slot);
   const classes = useClasses();
-  const toast = useToast();
   const [view, setView] = useState<View | undefined>();
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string>();
@@ -43,6 +45,7 @@ export function SessionPage() {
   const [copyText, setCopyText] = useState<string>();
   const [scanning, setScanning] = useState(false);
   const [leftOpen, setLeftOpen] = useState(false);
+  const [pending, setPending] = useState<number[]>([]);
 
   const role = d?.cls.myRole ?? 'owner';
   const mode = d?.cls.settings.mode ?? 'tap';
@@ -82,7 +85,7 @@ export function SessionPage() {
       if (!arrange) { if (s) { sound.play('toggle'); setArrange(s.id); } return; }
       if (s?.id === arrange) { setArrange(''); return; }
       sound.play('select'); haptic('light');
-      void moveSeat(arrange, seat);
+      void moveSeat(arrange, seat).then((g) => { if (g) toast.show(vi.session.movedToGroup(g)); });
       setArrange('');
       return;
     }
@@ -103,7 +106,12 @@ export function SessionPage() {
   const arranging = arrange !== undefined;
 
   const closeNow = () => { setScanning(false); void closeSession(classId, date, slot, mode, by); };
-  const doClose = () => { if (unscanned.length) setLeftOpen(true); else closeNow(); };
+  const doClose = () => {
+    const open = mode === 'group' ? unfinishedGroups(groups, d.groupsDone) : [];
+    if (open.length) setPending(open); // ask first, "Vẫn chốt?"
+    else if (unscanned.length) setLeftOpen(true);
+    else closeNow();
+  };
   const markLeft = (status: MarkStatus) => {
     setLeftOpen(false);
     void Promise.all(unscanned.map((s) => record(s, status, undefined, status === 'present' ? hhmm() : undefined, 'bulk'))).then(closeNow);
@@ -128,7 +136,7 @@ export function SessionPage() {
         </label>
       </div>
       {arranging && <p className="ck-arrange" role="status">{arrange ? vi.session.arrangeSelected(d.short.get(arrange) ?? '') : vi.session.arrangePick}</p>}
-      {mode === 'group' && role !== 'group' && !arranging && <GroupProgress groups={groups} done={d.groupsDone} />}
+      {mode === 'group' && role !== 'group' && !arranging && !closed && <GroupProgress groups={groups} done={d.groupsDone} />}
       <div className="ck-body">
         {scanMode && !closed && scanning && (
           <Suspense fallback={<p className="scan-wait" role="status">{vi.scan.loading}</p>}>
@@ -151,6 +159,7 @@ export function SessionPage() {
       />
       <MarkSheet offerPresent={scanMode} student={openStudent} mark={openStudent ? d.marks.get(openStudent.id) : undefined} flags={openStudent ? d.flags.get(openStudent.id) : undefined} onPick={onPick} onClose={() => setOpenId(undefined)} />
       <SlotSheet open={slotOpen} value={slot} onClose={() => setSlotOpen(false)} onPick={(s) => { setSlot(s); setSlotOpen(false); }} />
+      <CloseAnywaySheet groups={pending} onClose={() => setPending([])} onWait={() => setPending([])} onConfirm={() => { setPending([]); closeNow(); }} />
       <CopySheet text={copyText} onClose={() => setCopyText(undefined)} />
       <UnscannedSheet count={leftOpen ? unscanned.length : 0} onAbsent={() => markLeft('abs_unex')} onPresent={() => markLeft('present')} onReview={() => { setLeftOpen(false); setScanning(false); }} />
     </main>

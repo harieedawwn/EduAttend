@@ -96,6 +96,11 @@ export const vi = {
     groupDone: (n: number) => `Xong tổ ${n}`,
     groupDoneAt: (n: number, hhmm: string) => `Tổ ${n} xong lúc ${hhmm}`,
     groupNotDone: (n: number) => `Tổ ${n} chưa xong`,
+    movedToGroup: (n: number) => `Chuyển sang Tổ ${n}`,
+    newDay: 'Sang ngày mới. Đã chuyển sang hôm nay',
+    closeAnyway: (groups: string) => `${groups} chưa xong. Vẫn chốt?`,
+    closeNow: 'Vẫn chốt',
+    waitMore: 'Chờ thêm',
     lockedToast: 'Buổi đã chốt. Bấm Mở lại để sửa',
     notScanned: (n: number) => `Còn ${n} bạn chưa quét`,
     markRestAbsent: 'Đánh dấu nghỉ không phép',
@@ -183,7 +188,8 @@ export const vi = {
     // copy-to-Zalo text, see docs/spec/product.md §6
     text: {
       head: (cls: string, slot: string, date: string) => `${cls}, ${slot} ${date}`,
-      present: (p: number, t: number) => (p === t ? `Có mặt: ${p}/${t}. Đủ lớp.` : `Có mặt: ${p}/${t}`),
+      /** "Đủ lớp." only when nobody is absent or late (bugs-1.0 #14) */
+      present: (p: number, t: number, full: boolean) => (full ? `Có mặt: ${p}/${t}. Đủ lớp.` : `Có mặt: ${p}/${t}`),
       absEx: (n: number) => `Nghỉ có phép (${n})`,
       absUnex: (n: number) => `Nghỉ không phép (${n})`,
       late: (n: number) => `Đi trễ (${n})`,

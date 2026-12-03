@@ -60,3 +60,13 @@ export function CopySheet({ text, onClose }: { text?: string; onClose: () => voi
     </Sheet>
   );
 }
+
+/** Group mode: "Tổ 1, Tổ 3 chưa xong. Vẫn chốt?" (bugs-1.0 #13). */
+export function CloseAnywaySheet({ groups, onClose, onWait, onConfirm }: { groups: number[]; onClose: () => void; onWait: () => void; onConfirm: () => void }) {
+  return (
+    <Sheet open={groups.length > 0} onClose={onClose} title={vi.session.closeAnyway(groups.map((g) => vi.session.groupHeader(g)).join(', '))}>
+      <Button variant="primary" size="sheet" block sound="commit" onClick={onConfirm}>{vi.session.closeNow}</Button>
+      <Button size="sheet" block onClick={onWait}>{vi.session.waitMore}</Button>
+    </Sheet>
+  );
+}

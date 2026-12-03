@@ -64,9 +64,17 @@ export function monthStats(i: StatsInput): MonthStats {
 export const rate = (sessions: number, absent: number): number | null =>
   sessions === 0 ? null : Math.round(((sessions - absent) / sessions) * 1000) / 10;
 
-/** Months (as `yyyy-mm`, newest first) that have a closed session, plus the current one. */
-export function monthsWithSessions(sessions: Session[], today: LocalDate): string[] {
+/** Months (as `yyyy-mm`, newest first): the school year's months up to `today` (12 at most), plus any month that already has a closed session. */
+export function monthsWithSessions(sessions: Session[], today: LocalDate, schoolYearStart = '09-01'): string[] {
   const set = new Set(sessions.filter((s) => s.status === 'closed').map((s) => monthKey(s.date)));
+  const from = yearStartOf(today, schoolYearStart);
+  let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
+  for (let i = 0; i < 12; i++, m++) {
+    if (m > 12) { m = 1; y++; }
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    if (key > monthKey(today)) break;
+    set.add(key);
+  }
   set.add(monthKey(today));
   return [...set].sort().reverse();
 }

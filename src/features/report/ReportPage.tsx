@@ -37,7 +37,7 @@ export function ReportPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const months = useMemo(() => monthsWithSessions(data?.sessions ?? [], localDate()), [data?.sessions]);
+  const months = useMemo(() => monthsWithSessions(data?.sessions ?? [], localDate(), data?.cls.settings.schoolYearStart), [data?.sessions]);
   const key = pick ?? months[0] ?? localDate().slice(0, 7);
   const { year, month } = parseKey(key);
   const stats = useMemo(() => (data ? monthStats({ ...data, year, month }) : null), [data, year, month]);
@@ -68,7 +68,7 @@ export function ReportPage() {
         <select className="input rp-month" value={key} aria-label={vi.report.pickMonth} onChange={(e) => setPick(e.target.value)}>
           {months.map((k) => <option key={k} value={k}>{vi.report.month(parseKey(k).month, parseKey(k).year)}</option>)}
         </select>
-        <Button onClick={exportXlsx} disabled={busy || !data.students.length}><FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" /> {busy ? vi.report.exporting : vi.report.exportExcel}</Button>
+        <Button onClick={exportXlsx} disabled={busy || !data.students.length || held === 0}><FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" /> {busy ? vi.report.exporting : vi.report.exportExcel}</Button>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       <p className="pp-note num">{vi.report.sessionsHeld(held)}</p>
@@ -106,7 +106,6 @@ export function ReportPage() {
             <span className="row-t num">{dmy(s.date)}<span className="row-s">{s.closedAt ? vi.report.closedBy(who.get(s.closedBy ?? '') ?? vi.report.unknownWho, hhmm(new Date(s.closedAt))) : ''}</span></span>
           </button>
         ))}
-        {!held && <div className="row"><span className="row-t pp-note">{vi.report.empty}</span></div>}
       </div>
       <SessionView session={open} className={data.cls.name} students={data.students} marks={data.marks} onClose={() => setOpen(undefined)} />
     </main>
