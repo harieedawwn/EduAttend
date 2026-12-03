@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-electron/
+release/
+.wrangler/
+.dev.vars
+*.jks
+*.keystore
+android/app/release.jks
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+coverage/
+.DS_Store
+tools/sfx/raw/
+tools/sfx/out/

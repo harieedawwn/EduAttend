@@ -1,0 +1,6 @@
+/* Splash overlay (see splash.ts). Background = the icon's chalkboard gradient, painted by CSS. */
+.splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;cursor:pointer;
+  background:linear-gradient(in oklch to bottom,oklch(.47 .075 160),oklch(.37 .07 166))}
+.splash svg{width:min(78vw,420px);height:auto;overflow:visible}
+.splash svg>defs+rect{display:none}
+.splash #head{transform-box:fill-box;transform-origin:50% 100%}

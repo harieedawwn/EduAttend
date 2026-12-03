@@ -1,0 +1,135 @@
+// Core domain types. Server column names are snake_case versions of these (worker/schema.sql).
+// Spec: docs/spec/data.md, docs/spec/product.md.
+
+export type Id = string; // 10-char Crockford base32
+export type Hlc = string; // see src/sync/hlc.ts; compares lexicographically
+export type LocalDate = string; // yyyy-mm-dd, local time
+export type HHmm = string; // "07:18"
+
+export type Role = 'owner' | 'class' | 'group' | 'student';
+export type Mode = 'tap' | 'group' | 'scan';
+export type View = 'map' | 'list';
+export type Level = 'tieu_hoc' | 'thcs_thpt' | 'khac';
+/** S = sáng, C = chiều, T1..T10 = tiết (GV bộ môn) */
+export type Slot = 'S' | 'C' | `T${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`;
+
+export type MarkStatus = 'present' | 'late_ex' | 'late_unex' | 'abs_ex' | 'abs_unex';
+export type Reason = 'om' | 'gia_dinh' | 'khac';
+export type MarkSource = 'tap' | 'scan' | 'card' | 'bulk';
+
+export interface ClassSettings {
+  mode: Mode;
+  view: View;
+  groups: number; // 2..6
+  level: Level; // controls the 45-buổi warning (THCS/THPT only)
+  mainSlot: 'S' | 'C';
+  seatsPerDesk: 1 | 2 | 3 | 4;
+  desksPerColumn: number; // rows of desks; columns = groups by default
+  schoolYearStart: string; // "09-01" (mm-dd)
+}
+
+export interface Class {
+  id: Id;
+  name: string; // "10A1"
+  settings: ClassSettings;
+  createdAt: number;
+  hlc: Hlc;
+}
+
+/** Client-only view of a class on this device */
+export interface LocalClass extends Class {
+  myRole: Role;
+  myGroup?: number;
+  myMemberId?: Id;
+  token?: string; // bearer token; absent = local-only class
+  cursor: number; // last server seq pulled
+  sample?: boolean; // the "lớp mẫu"
+}
+
+export interface Seat { col: number; row: number; pos: number } // col = dãy (0-based), row = bàn, pos = chỗ in the desk
+
+export interface Student {
+  id: Id;
+  classId: Id;
+  name: string; // full name as typed, trimmed, single spaces
+  group: number; // tổ, 1-based
+  order: number;
+  seat: Seat | null;
+  roleTag?: 'lop_truong' | 'to_truong';
+  archived: boolean;
+  devicePub?: JsonWebKey; // student's QR signing key (scan mode)
+  deviceJkt?: string;
+  cardToken?: string; // printed card QR token
+  hlc: Hlc;
+}
+
+export interface Member {
+  id: Id;
+  classId: Id;
+  name: string;
+  role: Role;
+  group?: number;
+  studentId?: Id;
+  createdAt: number;
+  lastSeenAt?: number;
+  revokedAt?: number;
+}
+
+export interface Session {
+  id: string; // `${classId}:${date}:${slot}`
+  classId: Id;
+  date: LocalDate;
+  slot: Slot;
+  mode: Mode;
+  status: 'open' | 'closed';
+  closedAt?: number;
+  closedBy?: Id;
+  hlc: Hlc;
+}
+
+export interface Mark {
+  sessionId: string;
+  studentId: Id;
+  classId: Id;
+  date: LocalDate; // denormalised for month queries
+  status: MarkStatus;
+  time?: HHmm;
+  reason?: Reason;
+  by: Id; // member id ("local" for local-only classes)
+  source: MarkSource;
+  hlc: Hlc;
+}
+
+export interface GroupDone {
+  sessionId: string;
+  group: number;
+  classId: Id;
+  done: boolean;
+  by: Id;
+  at: number;
+  hlc: Hlc;
+}
+
+export type Op =
+  | { opId: string; classId: Id; createdAt: number; kind: 'mark'; mark: Mark }
+  | { opId: string; classId: Id; createdAt: number; kind: 'session'; session: Session }
+  | { opId: string; classId: Id; createdAt: number; kind: 'groupDone'; groupDone: GroupDone }
+  | { opId: string; classId: Id; createdAt: number; kind: 'student'; student: Student }
+  | { opId: string; classId: Id; createdAt: number; kind: 'class'; cls: Pick<Class, 'id' | 'name' | 'settings' | 'hlc'> };
+
+export interface SyncRequest { cursor: number; ops: Op[] }
+export interface SyncResponse {
+  cursor: number;
+  more: boolean;
+  cls?: Class;
+  students: Student[];
+  members: Member[];
+  sessions: Session[];
+  marks: Mark[];
+  groupsDone: GroupDone[];
+  rejected: { opId: string; reason: string }[];
+}
+
+/** Derived, never stored */
+export const isAbsent = (s?: MarkStatus) => s === 'abs_ex' || s === 'abs_unex';
+export const isLate = (s?: MarkStatus) => s === 'late_ex' || s === 'late_unex';

@@ -1,0 +1,76 @@
+/* EduAttend design tokens. Concept: the classroom's own materials — chalkboard green (bảng),
+   chalk (phấn), honey wood (bàn gỗ). Light = a clean register page; dark = the chalkboard itself.
+   Colours are defined in OKLCH; neutrals are tinted toward the board green. See docs/DESIGN.md. */
+:root {
+  color-scheme: light;
+  --font: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* surfaces (60-30-10: bg ≈60 %, surfaces ≈30 %, brand ≈10 % — only what should be tapped) */
+  --bg: oklch(0.972 0.006 150);
+  --surface: oklch(0.995 0.003 150);
+  --surface-2: oklch(0.945 0.009 150);
+  --ink: oklch(0.24 0.02 160);
+  --ink-2: oklch(0.45 0.02 160);
+  --line: oklch(0.24 0.02 160 / 0.11);
+  --scrim: oklch(0.2 0.02 160 / 0.34);
+  --shadow: 0 1px 2px oklch(0.2 0.02 160 / 0.08), 0 6px 18px -6px oklch(0.2 0.02 160 / 0.14);
+
+  /* brand */
+  --brand: oklch(0.42 0.075 162);        /* bảng xanh */
+  --brand-press: oklch(0.37 0.07 163);
+  --on-brand: oklch(0.97 0.02 95);       /* phấn */
+  --wood: oklch(0.76 0.11 68);           /* bàn gỗ: stamp, highlights, icon */
+  --wood-ink: oklch(0.42 0.09 58);
+  --focus: oklch(0.55 0.11 160);
+
+  /* attendance states: matched lightness, always paired with a text label (never colour alone) */
+  --late-bg: oklch(0.94 0.055 82);   --late-fg: oklch(0.45 0.1 62);
+  --ex-bg: oklch(0.94 0.035 240);    --ex-fg: oklch(0.45 0.1 250);
+  --unex-bg: oklch(0.93 0.045 22);   --unex-fg: oklch(0.48 0.15 27);
+  --flag: oklch(0.7 0.15 55);        /* "cần hỏi thăm" dot */
+
+  /* type scale (ratio ≈1.2), line heights roomy for stacked Vietnamese diacritics */
+  --fs-xs: 12px; --fs-sm: 13.5px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 28px; --fs-3xl: 34px;
+  --lh-tight: 1.2; --lh-body: 1.55;
+
+  /* spacing (4-based) and radius per level: inner = outer − padding */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-xs: 8px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-sheet: 24px;
+
+  /* motion: calm product, soft and quick */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* one-time moments only (splash, stamp) */
+  --d-press: 120ms; --d-fast: 180ms; --d-sheet: 320ms; --d-page: 260ms;
+
+  --tap: 44px; /* minimum hit size */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: oklch(0.215 0.022 162);
+  --surface: oklch(0.255 0.025 162);
+  --surface-2: oklch(0.295 0.027 162);
+  --ink: oklch(0.95 0.012 100);           /* phấn trắng */
+  --ink-2: oklch(0.78 0.02 140);
+  --line: oklch(0.95 0.012 100 / 0.12);
+  --scrim: oklch(0.1 0.02 160 / 0.5);
+  --shadow: none;                          /* depth by lighter surfaces in dark */
+
+  --brand: oklch(0.78 0.11 70);            /* on the board, the primary is the wooden frame */
+  --brand-press: oklch(0.72 0.11 66);
+  --on-brand: oklch(0.24 0.04 60);
+  --wood: oklch(0.78 0.11 70);
+  --wood-ink: oklch(0.86 0.08 75);
+  --focus: oklch(0.82 0.1 75);
+
+  --late-bg: oklch(0.36 0.06 75);   --late-fg: oklch(0.9 0.09 82);
+  --ex-bg: oklch(0.34 0.05 245);    --ex-fg: oklch(0.88 0.06 240);
+  --unex-bg: oklch(0.35 0.07 25);   --unex-fg: oklch(0.88 0.08 25);
+  --flag: oklch(0.78 0.14 60);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-press: 0ms; --d-fast: 0ms; --d-sheet: 0ms; --d-page: 0ms; }
+}
