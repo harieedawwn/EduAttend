@@ -1,0 +1,35 @@
+name: check-setup
+# Kiểm tra cài đặt một lần (secrets, keystore, máy chủ) mà không build hay phát hành gì.
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - name: Kiểm tra
+        run: |
+          s=$GITHUB_STEP_SUMMARY; ok=1
+          echo "## Kiểm tra cài đặt" >> $s
+          for v in KS KS_PASS KEY_ALIAS KEY_PASS CF_TOKEN CF_ACC; do
+            if [ -n "${!v}" ]; then echo "- ✅ $v có giá trị" >> $s; else echo "- ❌ $v trống" >> $s; ok=0; fi
+          done
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > ks.jks 2>/dev/null || { echo "- ❌ ANDROID_KEYSTORE_BASE64 không giải mã được" >> $s; ok=0; }
+            if keytool -list -keystore ks.jks -storepass "$KS_PASS" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+              echo "- ✅ Keystore mở được bằng mật khẩu và alias đã đặt" >> $s
+              keytool -list -v -keystore ks.jks -storepass "$KS_PASS" -alias "$KEY_ALIAS" | grep -E "Valid until|SHA256:" | sed 's/^/  - /' >> $s
+            else echo "- ❌ Keystore không mở được: sai mật khẩu hoặc alias" >> $s; ok=0; fi
+            rm -f ks.jks
+          fi
+          if curl -fsS https://eduattend-api.eduattend.workers.dev/api/health | grep -q '"ok":true'; then echo "- ✅ Máy chủ trả lời /api/health" >> $s; else echo "- ❌ Máy chủ không trả lời" >> $s; ok=0; fi
+          [ $ok = 1 ] && echo "### Mọi thứ đã sẵn sàng" >> $s
+          [ $ok = 1 ]
