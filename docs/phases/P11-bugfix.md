@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T12:38Z
 Needs: P10
 Touches: src/features/** (except splash, guide), src/sync/**, src/db/**, src/lib/**, src/app/**, worker/src/http.ts, worker/src/validate.ts, src/constants/vi.ts
 Model: Sonnet 5.5 · high — 23 concrete bugs across sync, report maths and UI; each needs a test and careful edge handling
