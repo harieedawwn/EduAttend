@@ -1,6 +1,4 @@
-/* Splash overlay (see splash.ts). Background = the icon's chalkboard gradient, painted by CSS. */
-.splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;cursor:pointer;
-  background:linear-gradient(in oklch 160deg,oklch(.48 .075 158),oklch(.33 .065 166))}
-.splash svg{width:min(78vw,420px);height:auto;overflow:visible}
-.splash svg>defs+rect,.splash svg>defs+rect+rect{display:none}
-.splash #head{transform-box:fill-box;transform-origin:50% 100%}
+/* Splash overlay: cream like the icon tile, so the Android system splash (same cream, blank icon) hands over without a flash. */
+.splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;cursor:pointer;background:#FDFBF4}
+.splash svg{width:min(80vw,440px);height:auto;overflow:visible}
+.splash #mark,.splash #drop{transform-box:view-box}

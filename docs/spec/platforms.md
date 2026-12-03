@@ -21,8 +21,8 @@ Stable download links (put in Settings → Tải app and README):
 
 ## 3. Android (Capacitor 8)
 - Plugins: `@capacitor/app`, `@capacitor/haptics`, `@capacitor/filesystem`, `@capacitor/share`, `@capacitor/splash-screen`, `@capacitor/status-bar`, `@capgo/capacitor-updater` (`autoUpdate: false`). No `REQUEST_INSTALL_PACKAGES`.
-- Icons: `@capacitor/assets` from `assets/icon/phan/` (foreground/background/monochrome for adaptive + themed icons; `icon.svg` for legacy). Generate PNGs in CI or commit the generated `android/app/src/main/res` (commit — fewer CI moving parts).
-- Splash: Android 12 `windowSplashScreenBackground = #2B654B` (top of the board gradient), `windowSplashScreenAnimatedIcon` = a transparent drawable; `SplashScreen.hide()` right after `runSplash()` mounts its overlay (launchAutoHide false, fade 0).
+- Icons: `@capacitor/assets` from `assets/icon/eduattend/` (foreground/background/monochrome for adaptive + themed icons; `icon.svg` for legacy). Generate PNGs in CI or commit the generated `android/app/src/main/res` (commit — fewer CI moving parts).
+- Splash: Android 12 `windowSplashScreenBackground = #FDFBF4` (cream, same as the icon tile), `windowSplashScreenAnimatedIcon` = a transparent drawable; `SplashScreen.hide()` right after `runSplash()` mounts its overlay (launchAutoHide false, fade 0).
 - Status bar: overlay on, style follows theme; respect `env(safe-area-inset-*)`.
 - `android/` is committed. JDK 21, compileSdk/targetSdk 36, minSdk 24.
 - Signing in CI from secrets (§7). Release build: `./gradlew assembleRelease bundleRelease`; rename the APK to `EduAttend.apk`.
@@ -41,7 +41,7 @@ Common rules: never interrupt a teacher mid-action; apply when the app is hidden
 ## 6. Electron
 - `electron/main.ts`: `protocol.handle('app', …)` serving `dist/` with correct MIME types and SPA fallback; window 420×800 default, min 380×600, remembers size/position; `backgroundColor` from the stored theme; single-instance lock; external links → `shell.openExternal`; permission handler allows camera only for `app://eduattend`.
 - `electron/preload.ts` exposes `window.eduattend = { saveFile, onUpdateReady, restartToUpdate, version }` via `contextBridge`; `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`.
-- electron-builder: `appId vn.eduattend.app`, `productName EduAttend`, NSIS `oneClick: true, perMachine: false`, `artifactName: EduAttend-Setup.${ext}`, publish provider `github` (owner harieedawwn, repo EduAttend). Icon `build/icon.ico` generated from `assets/icon/phan/icon.svg` (256, 128, 64, 48, 32, 16).
+- electron-builder: `appId vn.eduattend.app`, `productName EduAttend`, NSIS `oneClick: true, perMachine: false`, `artifactName: EduAttend-Setup.${ext}`, publish provider `github` (owner harieedawwn, repo EduAttend). Icon `build/icon.ico` generated from `assets/icon/eduattend/icon.svg` (256, 128, 64, 48, 32, 16).
 - Unsigned: SmartScreen warns on first install. Documented in docs/SETUP.md.
 
 ## 7. GitHub Actions
