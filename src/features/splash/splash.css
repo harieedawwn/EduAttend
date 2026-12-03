@@ -1,4 +1,4 @@
 /* Splash overlay: cream like the icon tile, so the Android system splash (same cream, blank icon) hands over without a flash. */
 .splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;cursor:pointer;background:#FDFBF4}
 .splash svg{width:min(80vw,440px);height:auto;overflow:visible}
-.splash #mark,.splash #drop{transform-box:view-box}
+
