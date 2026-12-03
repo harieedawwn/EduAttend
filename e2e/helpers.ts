@@ -25,6 +25,14 @@ export async function phone(browser: Browser): Promise<Phone> {
 }
 
 const btn = (p: Page, name: string, exact = true) => p.getByRole('button', { name, exact });
+
+/** The quick guide opens once per role on the first class screen (P14): close it with Bỏ qua. */
+export async function skipGuide(p: Page) {
+  const skip = p.locator('.gd').getByRole('button', { name: 'Bỏ qua', exact: true });
+  await expect(skip).toBeVisible({ timeout: 10_000 });
+  await skip.click();
+  await expect(p.locator('.gd')).toHaveCount(0);
+}
 export const go = async (p: Page, hash: string) => { await p.evaluate((h) => { location.hash = h; }, hash); };
 
 /** Teacher path: onboarding → class with 4 tổ and the whole roster → recovery sheet closed. Returns the class id. */
@@ -47,6 +55,7 @@ export async function createClass(p: Page, name: string, groups: string[][]): Pr
   await expect(p.getByRole('heading', { name: 'Mã khôi phục lớp' })).toBeVisible({ timeout: 20_000 });
   await btn(p, 'Xong').click();
   await expect(p).toHaveURL(/#\/c\/[^/]+$/);
+  await skipGuide(p);
   return /#\/c\/([^/]+)$/.exec(p.url())![1]!;
 }
 
@@ -70,6 +79,7 @@ export async function join(p: Page, code: string, name: string): Promise<string>
   await p.getByRole('textbox', { name: 'Tên của bạn' }).fill(name);
   await btn(p, 'Vào lớp').click();
   await expect(p).toHaveURL(/#\/c\/[^/]+$/, { timeout: 20_000 });
+  await skipGuide(p);
   return /#\/c\/([^/]+)$/.exec(p.url())![1]!;
 }
 

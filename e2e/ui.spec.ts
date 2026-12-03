@@ -1,6 +1,6 @@
 // P11 UI checks at 360 px: 6 tổ in the seat map and the list, a 100-character name, unknown routes.
 import { expect, test, type Page } from '@playwright/test';
-import { phone } from './helpers';
+import { phone, skipGuide } from './helpers';
 
 const LONG = 'Nguyễn Phạm Hoàng Bảo Ngọc '.repeat(4).trim().slice(0, 100); // 100 chars, full diacritics
 const name = (g: number, i: number) => (g === 0 && i === 0 ? LONG : `Trần Thị Thanh Thảo ${g + 1}${i + 1}`);
@@ -25,6 +25,7 @@ async function sixGroups(p: Page) {
   await expect(p.getByRole('heading', { name: 'Mã khôi phục lớp' })).toBeVisible({ timeout: 20_000 });
   await btn('Xong').click();
   await expect(p).toHaveURL(/#\/c\/[^/]+$/);
+  await skipGuide(p);
 }
 
 test('6 tổ at 360 px: Tổ 1 is reachable, the list does not overflow', async ({ browser }) => {

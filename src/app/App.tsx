@@ -12,6 +12,7 @@ import { PeoplePage } from '../features/people/PeoplePage';
 import { RecoveryHost } from '../features/people/RecoveryHost';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { DevUi } from './DevUi';
+import { GuideHost } from '../features/guide/GuideHost';
 import { ToastHost } from '../ui';
 import { UpdateHost } from '../platform/updater/UpdateHost';
 import '../platform/updater/update.css';
@@ -36,6 +37,7 @@ export function App() {
       <ToastHost />
       <RecoveryHost />
       <UpdateHost />
+      <GuideHost />
     </Router>
   );
 }

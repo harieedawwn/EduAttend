@@ -1,0 +1,49 @@
+/* Hướng dẫn nhanh: full-screen layer, cards in a scroll-snap track, demo phone ≈ 60 % of the height. */
+.gd { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); color: var(--ink); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
+.gd-top { display: flex; justify-content: flex-end; padding: var(--s2) var(--s3) 0; }
+.gd-track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.gd-track::-webkit-scrollbar { display: none; }
+.gd-card { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--s5); padding: var(--s2) var(--s5) var(--s4); }
+.gd-stage { position: relative; min-height: 0; display: grid; place-items: center; pointer-events: none; user-select: none; }
+.gd-txt { max-width: 30rem; margin: 0 auto; text-align: center; }
+.gd-txt h2 { margin: 0 0 var(--s2); font-size: var(--fs-xl); line-height: var(--lh-tight); font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.gd-txt p { margin: 0; font-size: var(--fs-md); line-height: var(--lh-body); color: var(--ink-2); text-wrap: pretty; }
+.gd-foot { display: grid; gap: var(--s4); width: 100%; max-width: 30rem; margin: 0 auto; padding: 0 var(--s5) var(--s4); }
+.gd-dots { display: flex; justify-content: center; gap: var(--s1); }
+.gd-dot { display: grid; place-items: center; width: 28px; height: 28px; }
+.gd-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background-color var(--d-fast) ease, scale var(--d-fast) var(--ease-out); }
+[data-theme="dark"] .gd-dot::after { background: var(--ink-2); opacity: 0.4; }
+.gd-dot[aria-current]::after { background: var(--brand); opacity: 1; scale: 1.25; }
+
+/* the phone: a 390 px screen scaled into the stage; transform makes it the containing block of the real sheets/toasts */
+.gd-phone { position: relative; overflow: hidden; border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.gd-screen { position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: hidden; }
+.gd-screen .sheet { max-height: 86%; }
+/* the screen is always phone-sized: keep the phone layout even when the window is wide (those rules use viewport queries) */
+.gd-screen .desk { grid-auto-flow: row; }
+.gd-screen .mk-k { display: none; }
+[data-theme="dark"] .gd-phone { box-shadow: 0 0 0 1px color-mix(in oklch, var(--ink-2) 40%, transparent); }
+.gd-ck { display: flex; flex-direction: column; height: 100%; }
+.gd-ck .ck-nav { min-height: 28px; }
+.gd-ck .ck-foot { margin-top: auto; }
+.gd-ck .toast, .gd-screen .toast { bottom: 88px; }
+.gd-mini { position: absolute; inset: 0; display: grid; place-items: end; padding: 0 2% 4% 0; opacity: 0; translate: 0 var(--s3); transition: opacity var(--d-sheet) var(--ease-out), translate var(--d-sheet) var(--ease-drawer); }
+.gd-mini.show { opacity: 1; translate: 0 0; }
+.gd-mini .gd-phone { box-shadow: var(--shadow), 0 0 0 2px var(--brand); }
+.gd-bubble { position: absolute; left: var(--s4); right: var(--s4); bottom: 92px; margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: var(--fs-sm); line-height: var(--lh-body); white-space: pre-wrap; overflow-wrap: anywhere; opacity: 0; translate: 0 var(--s2); transition: opacity var(--d-fast) ease, translate var(--d-page) var(--ease-out); }
+.gd-bubble.show { opacity: 1; translate: 0 0; }
+.gd-card-page { min-height: 100%; padding-top: var(--s7); }
+
+/* the finger and its click ring live above everything, in viewport pixels (never scaled, so the pixel art stays crisp) */
+.gd-ptr { position: fixed; left: 0; top: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity var(--d-fast) ease; will-change: transform; }
+.gd-ptr[data-on] { opacity: 1; }
+.gd-ptr img { display: block; image-rendering: pixelated; transform-origin: 35.4% 0; filter: drop-shadow(0 2px 3px oklch(0 0 0 / .25)); }
+.gd-ring { position: fixed; left: 0; top: 0; z-index: 2; width: 24px; height: 24px; pointer-events: none; }
+.gd-ring i { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--brand); opacity: 0; }
+
+@media (min-width: 900px) {
+  .gd-card { padding-inline: var(--s7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-mini, .gd-bubble { translate: none; }
+}

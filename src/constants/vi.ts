@@ -359,6 +359,34 @@ export const vi = {
     removeFromDeviceConfirm: (name: string) => `Xoá lớp ${name} khỏi máy này? Dữ liệu trên máy chủ và máy của người khác vẫn còn`,
     sectionPrefs: 'Chung',
     deleteClassConfirm: (name: string) => `Xoá lớp ${name} và toàn bộ dữ liệu điểm danh? Không lấy lại được`,
+    guide: 'Xem hướng dẫn',
+  },
+
+  guide: {
+    title: 'Hướng dẫn nhanh',
+    skip: 'Bỏ qua',
+    next: 'Tiếp tục',
+    start: 'Bắt đầu điểm danh',
+    done: 'Xong',
+    dot: (n: number, total: number) => `Thẻ ${n} trên ${total}`,
+    demoLabel: 'Minh hoạ',
+    className: '10A1',
+    when: 'Sáng thứ Năm, 03/12',
+    inviteCode: '7K4M9PQ2',
+    // the tiny fake class inside the demos: 3 tổ × 4 bàn × 2 chỗ, real-looking names with full diacritics
+    names: [
+      'Nguyễn Phạm Hoàng Bảo Ngọc', 'Trần Minh Khoa', 'Lê Thị Thu Hà', 'Phạm Gia Huy', 'Võ Ngọc Anh Thư', 'Đặng Quốc Bảo',
+      'Bùi Thanh Tâm', 'Hoàng Đức Minh', 'Ngô Phương Linh', 'Dương Tuấn Kiệt', 'Lý Khánh Vy', 'Huỳnh Nhật Nam',
+      'Phan Thị Mỹ Duyên', 'Vũ Hải Đăng', 'Trịnh Bảo Châu', 'Đỗ Minh Quân', 'Mai Thùy Dương', 'Tạ Quang Vinh',
+      'Châu Ngọc Hân', 'Lương Gia Bảo', 'Kiều Thanh Trúc', 'Cao Đình Phúc', 'Hồ Thị Yến Nhi', 'Nguyễn Văn An',
+    ],
+    mark: { title: 'Cả lớp đã có mặt', text: 'Chỉ chạm vào bạn vắng hoặc đi trễ.' },
+    undo: { title: 'Lỡ tay thì hoàn tác', text: 'Thanh nhỏ dưới màn hình có nút Hoàn tác trong vài giây.', toast: (name: string) => `${name}: Nghỉ không phép` },
+    close: { title: 'Chốt buổi, gửi báo cáo', text: 'Chốt xong, sao chép một chạm rồi dán vào Zalo.' },
+    groupDone: { title: 'Xong tổ thì báo một chạm', text: 'Chấm xong tổ mình, bấm Xong tổ để giáo viên biết.' },
+    share: { title: 'Giao cho lớp trưởng, tổ trưởng', text: 'Tạo mã mời, các em nhập mã là chấm được phần của mình.' },
+    offline: { title: 'Mất mạng vẫn chấm được', text: 'Mọi thứ lưu trên máy, có mạng sẽ tự gửi.' },
+    card: { title: 'Đưa thẻ này cho người điểm danh', text: 'Mã đổi liên tục, chỉ máy của em mới hiện đúng thẻ này.', name: 'Nguyễn Phạm Hoàng Bảo Ngọc' },
   },
 
   errors: {
