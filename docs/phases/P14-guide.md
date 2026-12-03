@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03 13:15 UTC
 Needs: P13
 Touches: src/features/guide/**, src/features/settings/** (entry only), src/app/** (mount only), src/constants/vi.ts
 Model: Opus 5.5 · medium — the animated demos need taste and timing; spec is precise on structure
