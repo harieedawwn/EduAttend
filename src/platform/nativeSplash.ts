@@ -5,7 +5,7 @@ import { Capacitor } from '@capacitor/core';
 
 export function hideNativeSplash(): void {
   if (!Capacitor.isNativePlatform()) return;
-  const hide = () => import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 0 })).catch(() => {});
+  const hide = () => import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 0 })).catch(() => {}); // slop-ok: "splash-screen" is a package name, not a CSS class
   requestAnimationFrame(() => { void hide(); });
   setTimeout(() => { void hide(); }, 2500);
 }

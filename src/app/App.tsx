@@ -1,4 +1,4 @@
-import { Router, Route, Switch } from 'wouter';
+import { Redirect, Router, Route, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { Home } from '../features/home/Home';
 import { ClassEntry } from '../features/card/ClassEntry';
@@ -31,7 +31,7 @@ export function App() {
         <Route path="/c/:id" component={ClassEntry} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/dev/ui" component={DevUi} />
-        <Route component={Home} />
+        <Route><Redirect to="/" replace /></Route>{/* unknown path: back to a real URL (bugs-1.0 #24) */}
       </Switch>
       <ToastHost />
       <RecoveryHost />

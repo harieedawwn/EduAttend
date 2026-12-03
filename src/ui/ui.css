@@ -55,8 +55,9 @@ button.icon-btn:active { scale: 0.94; background: var(--surface-2); }
 
 .ob { display: grid; align-content: start; gap: var(--s5); animation: ob-in var(--d-page) var(--ease-out); }
 .ob-leave { animation: ob-out 220ms var(--ease-out) forwards; }
-@keyframes ob-in { from { opacity: 0; translate: 24px 0; } to { opacity: 1; translate: 0 0; } }
-@keyframes ob-out { to { opacity: 0; translate: -24px 0; } }
+/* the step that leaves fades only to .35 and the next one starts there: never an empty screen between steps (bugs-1.0 #24) */
+@keyframes ob-in { from { opacity: 0.35; translate: 24px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes ob-out { to { opacity: 0.35; translate: -24px 0; } }
 .ob-top { display: flex; align-items: center; justify-content: space-between; }
 .dots { display: flex; gap: var(--s2); }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
