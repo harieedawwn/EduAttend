@@ -1,10 +1,11 @@
 // "/" → no class: onboarding; one class: straight into its session; many: class cards.
 import { Link, Redirect } from 'wouter';
-import { Settings, Plus, ChevronRight } from 'lucide-react';
+import { Settings, Plus, ChevronRight, KeyRound } from 'lucide-react';
 import { vi } from '../../constants/vi';
 import { Onboarding } from '../onboarding/Onboarding';
 import { useClasses, useLive } from './useClasses';
 import { db, getMeta } from '../../db/schema';
+import { HAS_API } from '../../sync/api';
 import { localDate } from '../../db/ids';
 import { countedSessions, isHalfDay } from '../../lib/mainSession';
 import { isAbsent } from '../../types/attendance';
@@ -50,6 +51,7 @@ export function Home() {
       <div className="list">
         {classes.map((c) => <ClassCard key={c.id} id={c.id} name={c.name} total={counts[c.id] ?? 0} />)}
       </div>
+      {HAS_API && <Link href="/join" className="row"><span className="row-t">{vi.session.joinByCode}</span><KeyRound size={20} strokeWidth={1.75} aria-hidden="true" /></Link>}
       <Link href="/new" className="btn btn-primary btn-footer btn-block add-class"><Plus size={20} strokeWidth={1.75} aria-hidden="true" />{vi.session.addClass}</Link>
     </main>
   );

@@ -6,12 +6,22 @@ import { db } from '../../db/schema';
 import { localDate } from '../../db/ids';
 import { useLive } from '../home/useClasses';
 import { msToNextWindow, phonePayload, WINDOW_S } from '../../lib/qr-crypto';
-import { fetchMe, loadIdentity, type MeInfo } from './identity';
+import { fetchMe, loadIdentity, type MeInfo, type StudentIdentity } from './identity';
 import { NativeWake } from './wake';
 import './card.css';
 
 export function StudentCard({ classId }: { classId: string }) {
-  const ident = useLive(async () => (await loadIdentity()) ?? null, []);
+  const [ident, setIdent] = useState<StudentIdentity | null>();
+  useEffect(() => { void loadIdentity(classId).then((i) => setIdent(i ?? null)); }, [classId]);
+  const [, setTick] = useState(0);
+  // 1 s ticker while visible: the countdown and the ring follow the clock (bugs-1.0 #8)
+  useEffect(() => {
+    let id: ReturnType<typeof setInterval> | undefined;
+    const start = () => { clearInterval(id); if (!document.hidden) id = setInterval(() => setTick((n) => n + 1), 1000); };
+    start();
+    document.addEventListener('visibilitychange', start);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', start); };
+  }, []);
   const cls = useLive(async () => (await db.classes.get(classId)) ?? null, [classId]);
   const stu = useLive(async () => (ident ? (await db.students.get(ident.studentId)) ?? null : null), [ident]);
   const [payload, setPayload] = useState<{ raw: string; at: number }>();

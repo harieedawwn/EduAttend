@@ -106,6 +106,7 @@ export const vi = {
     arrangePick: 'Chạm một bạn, rồi chạm chỗ muốn đổi',
     emptyNoClass: 'Chưa có lớp nào',
     createClass: 'Tạo lớp',
+    joinByCode: 'Vào lớp bằng mã',
     addClass: 'Thêm lớp',
     classes: 'Các lớp',
     when: (slot: string, weekday: string, dm: string) => `${slot} ${weekday}, ${dm}`,
@@ -242,12 +243,14 @@ export const vi = {
     printing: 'Đang tạo thẻ…',
     printDone: (n: number) => `Đã tạo ${n} trang thẻ`,
     printNote: 'Mỗi lần in, thẻ cũ của bạn đó sẽ không dùng được nữa',
+    printNoteAll: 'Mỗi lần in, thẻ cũ của các bạn sẽ không dùng được nữa',
     printConfirm: 'In thẻ cho cả lớp?',
     printNone: 'Chưa có học sinh để in thẻ',
     needOnline: 'Cần có mạng để tạo mã kích hoạt',
     needShared: 'Chia sẻ lớp trước để tạo mã kích hoạt',
     summary: (a: number, n: number) => `${a}/${n} bạn đã kích hoạt`,
     pageName: (cls: string, i: number) => `the-qr-${cls}-${i}.png`,
+    zipName: (cls: string) => `the-qr-${cls}.zip`,
   },
 
   card: {
@@ -259,8 +262,8 @@ export const vi = {
     noRecent: 'Chưa có buổi nào trong 30 ngày',
     lostKey: 'Thẻ trên máy này không còn dùng được. Nhờ giáo viên tạo mã kích hoạt mới',
     qrLabel: (name: string) => `Mã QR của ${name}`,
-    className: (n: string) => `Lớp ${n}`,
-    cardClass: (n: string) => `Lớp ${n}`,
+    className: (n: string) => `Lớp ${n.replace(/^lớp\s+/i, '')}`,
+    cardClass: (n: string) => `Lớp ${n.replace(/^lớp\s+/i, '')}`, // a class already called "Lớp 5A" must not read "Lớp Lớp 5A"
   },
 
   scan: {
@@ -274,6 +277,7 @@ export const vi = {
     cardOld: 'Thẻ này đã bị thay, cần thẻ mới',
     again: (name: string) => `${name} đã quét rồi`,
     noCamera: 'Không mở được camera. Cho phép camera trong cài đặt máy rồi thử lại',
+    cameraFailed: 'Camera chưa mở được. Thử lại, hoặc chọn từng bạn bên dưới',
     noCameraShort: 'Camera đang tắt',
     loading: 'Đang mở camera…',
     manual: 'Chạm tên bạn không có thẻ',

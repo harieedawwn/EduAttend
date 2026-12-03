@@ -22,12 +22,14 @@ const SHOW_MS = 1200;
 const errText = (r: Fail) => (r === 'expired' ? vi.scan.expired : r === 'card' ? vi.scan.cardOld : r === 'badsig' || r === 'format' ? vi.scan.badCode : vi.scan.unknown);
 
 type Flash = { n: number; text: string; kind: 'ok' | 'soft' | 'err' };
-type Phase = 'loading' | 'ready' | 'denied';
+type Phase = 'loading' | 'ready' | 'denied' | 'failed';
+const OPEN_TIMEOUT_MS = 8000; // camera + detector must be up by then, else "Thử lại" (bugs-1.0 #7)
 
 export default function Camera({ classId, students, marks, onOk }: CameraProps) {
   const video = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [flash, setFlash] = useState<Flash>();
+  const [attempt, setAttempt] = useState(0);
   const live = useRef({ classId, students, marks, onOk });
   live.current = { classId, students, marks, onOk };
 
@@ -36,7 +38,10 @@ export default function Camera({ classId, students, marks, onOk }: CameraProps) 
     let stream: MediaStream | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let hide: ReturnType<typeof setTimeout> | undefined;
+    let ready = false;
     let n = 0;
+    setPhase('loading');
+    const giveUp = setTimeout(() => { if (!ready && !stopped) { stopped = true; stream?.getTracks().forEach((x) => x.stop()); setPhase('failed'); } }, OPEN_TIMEOUT_MS);
     const recent = new Map<string, number>();
     const justMarked = new Map<string, number>();
     const show = (text: string, kind: Flash['kind']) => {
@@ -73,6 +78,8 @@ export default function Camera({ classId, students, marks, onOk }: CameraProps) 
         await v.play();
         const det = await createDetector();
         if (stopped) return;
+        ready = true;
+        clearTimeout(giveUp);
         setPhase('ready');
         let busy = false;
         let last = 0;
@@ -91,19 +98,27 @@ export default function Camera({ classId, students, marks, onOk }: CameraProps) 
           next();
         };
         next();
-      } catch {
-        if (!stopped) setPhase('denied');
+      } catch (e) {
+        clearTimeout(giveUp);
+        if (!stopped) setPhase((e as { name?: string })?.name === 'NotAllowedError' ? 'denied' : 'failed');
       }
     })();
 
     return () => {
       stopped = true;
-      clearTimeout(timer); clearTimeout(hide);
+      clearTimeout(timer); clearTimeout(hide); clearTimeout(giveUp);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [attempt]);
 
-  if (phase === 'denied') return <p className="scan-denied" role="alert">{vi.scan.noCamera}</p>;
+  if (phase === 'denied' || phase === 'failed') {
+    return (
+      <div className="scan-denied" role="alert">
+        <p>{phase === 'denied' ? vi.scan.noCamera : vi.scan.cameraFailed}</p>
+        <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>{vi.common.retry}</button>
+      </div>
+    );
+  }
   return (
     <section className="scan-cam" aria-label={vi.scan.viewfinder}>
       <video ref={video} className="scan-video" playsInline muted />

@@ -53,8 +53,10 @@ export function StudentsPage() {
   const print = async (list: Student[]) => {
     setConfirmAll(false); setTarget(undefined); setBusy('print'); setErr('');
     try {
-      const n = await printCards(cls?.name ?? '', list);
-      toast.show(n ? vi.students.printDone(n) : vi.students.printNone);
+      const r = await printCards(cls?.name ?? '', list);
+      if (r.result === 'none') toast.show(vi.students.printNone);
+      else if (r.result === 'open-in-browser') toast.show(vi.report.openInBrowser);
+      else if (r.result !== 'cancelled') toast.show(vi.students.printDone(r.pages));
     } catch { fail(vi.errors.saveFile); }
     setBusy('');
   };
@@ -106,7 +108,7 @@ export function StudentsPage() {
         <Button size="sheet" block onClick={() => setTarget(undefined)}>{vi.common.cancel}</Button>
       </Sheet>
       <Sheet open={confirmAll} onClose={() => setConfirmAll(false)} title={vi.students.printConfirm}>
-        <p className="pp-note">{vi.students.printNote}</p>
+        <p className="pp-note">{vi.students.printNoteAll}</p>
         <Button variant="primary" size="sheet" block sound="select" onClick={() => void print(students)}>{vi.students.printCards}</Button>
         <Button size="sheet" block onClick={() => setConfirmAll(false)}>{vi.common.cancel}</Button>
       </Sheet>

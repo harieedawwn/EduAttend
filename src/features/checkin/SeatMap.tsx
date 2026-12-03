@@ -70,7 +70,7 @@ export const SeatMap = memo(function SeatMap({ students, settings, marks, short,
     <div className="map">
       <div className="board">{vi.session.board}</div>
       <div className="map-scroll">
-        <div className="desks" style={{ gridTemplateColumns: `repeat(${colList.length}, minmax(68px, ${compact ? '240px' : '1fr'}))`, justifyContent: 'center' }}>
+        <div className="desks" data-many={colList.length >= 5 ? '' : undefined} style={{ gridTemplateColumns: `repeat(${colList.length}, minmax(var(--colmin), ${compact ? '240px' : '1fr'}))` }}>
           {colList.map((c, ci) => <div key={c} className="desks-h" style={{ gridColumn: ci + 1, gridRow: 1 }}>{vi.session.groupHeader(c + 1)}</div>)}
           {desks}
         </div>

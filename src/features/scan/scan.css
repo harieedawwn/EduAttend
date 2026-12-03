@@ -6,9 +6,10 @@
 .scan-flash { position: absolute; inset: auto var(--s3) var(--s3) var(--s3); margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font-size: var(--fs-xl); font-weight: 700; line-height: var(--lh-tight); text-align: center; overflow-wrap: anywhere; animation: pop 220ms var(--ease-out); }
 .scan-flash[data-k="soft"] { font-size: var(--fs-lg); font-weight: 600; background: var(--surface-2); }
 .scan-flash[data-k="err"] { font-size: var(--fs-lg); background: var(--unex-bg); color: var(--unex-fg); }
-.scan-denied { margin: 0 0 var(--s4); padding: var(--s4); border-radius: var(--r-md); background: var(--unex-bg); color: var(--unex-fg); font-weight: 600; overflow-wrap: anywhere; }
+.scan-denied { display: grid; gap: var(--s3); justify-items: start; margin: 0 0 var(--s4); padding: var(--s4); border-radius: var(--r-md); background: var(--unex-bg); color: var(--unex-fg); font-weight: 600; overflow-wrap: anywhere; }
 .scan-lists { display: grid; gap: var(--s5); }
 .scan-hint { margin: 0 var(--s2) var(--s2); color: var(--ink-2); font-size: var(--fs-sm); }
 .scan-grp { flex: none; color: var(--ink-2); font-size: var(--fs-sm); }
 @media (prefers-reduced-motion: reduce) { .scan-flash { animation: none; } }
 .scan-lists { grid-template-columns: minmax(0, 1fr); }
+.scan-denied p { margin: 0; }

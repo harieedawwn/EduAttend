@@ -311,14 +311,15 @@ export const removeClassFromDevice = (classId: string) =>
   });
 
 // ---------- printed cards (P07) ----------
-/** Printing (or reprinting) a card gives each student a fresh token; the old printed card stops working (qr.md §3). */
-export async function rotateCardTokens(studentIds: string[]): Promise<Student[]> {
+/** Printing (or reprinting) a card gives each student a fresh token; the old printed card stops working (qr.md §3).
+ *  `tokens` = the ones already printed on the pages (bugs-1.0 #9: rotate only after the save/share went through). */
+export async function rotateCardTokens(studentIds: string[], tokens?: ReadonlyMap<string, string>): Promise<Student[]> {
   return db.transaction('rw', db.students, db.outbox, db.meta, async () => {
     const out: Student[] = [];
     for (const id of studentIds) {
       const cur = await db.students.get(id);
       if (!cur || cur.archived) continue;
-      const next: Student = { ...cur, cardToken: newCardToken() };
+      const next: Student = { ...cur, cardToken: tokens?.get(id) ?? newCardToken() };
       await putStudent(next);
       out.push(next);
     }

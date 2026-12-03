@@ -10,7 +10,17 @@ import type { SyncResponse } from '../../types/attendance';
 
 export interface StudentIdentity { classId: string; studentId: string; pair: CryptoKeyPair; jkt: string; token: string }
 
-export const loadIdentity = () => getMeta<StudentIdentity | undefined>('studentKey', undefined);
+const keyOf = (classId: string) => `studentKey:${classId}`;
+
+/** One key per class (bugs-1.0 #11). The old single `studentKey` is moved to the class it belongs to on first read. */
+export async function loadIdentity(classId: string): Promise<StudentIdentity | undefined> {
+  const legacy = await getMeta<StudentIdentity | undefined>('studentKey', undefined);
+  if (legacy) {
+    if (!(await getMeta<StudentIdentity | undefined>(keyOf(legacy.classId), undefined))) await setMeta(keyOf(legacy.classId), legacy);
+    await db.meta.delete('studentKey');
+  }
+  return getMeta<StudentIdentity | undefined>(keyOf(classId), undefined);
+}
 
 interface Joined { classId: string; token: string; memberId: string; studentId: string }
 
@@ -22,7 +32,7 @@ export async function activate(code: string): Promise<Result<{ classId: string }
     const jkt = await thumbprint(devicePub);
     const r = await call<Joined & SyncResponse>('POST', '/join', { body: { code, name: vi.onboarding.who.student, devicePub, jkt } });
     await addRemoteClass({ classId: r.classId, token: r.token, memberId: r.memberId, role: 'student' }, r);
-    await setMeta('studentKey', { classId: r.classId, studentId: r.studentId, pair, jkt, token: r.token } satisfies StudentIdentity);
+    await setMeta(keyOf(r.classId), { classId: r.classId, studentId: r.studentId, pair, jkt, token: r.token } satisfies StudentIdentity);
     void syncClass(r.classId, true);
     return { ok: true, data: { classId: r.classId } };
   } catch (e) {
