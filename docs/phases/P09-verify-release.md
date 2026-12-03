@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-03T11:35Z
+Status: PARTIAL
 Needs: P03, P06, P07, P08
 Touches: anything needed for fixes; package.json version, CHANGELOG.md
 Model: Sonnet 5.5 · high — verify pass against the specs before 1.0.0
@@ -13,6 +13,9 @@ Read: CLAUDE.md, docs/spec/product.md, docs/DESIGN.md, docs/INBOX.md
 - Offline drill: install, airplane mode, take 3 sessions, reconnect, verify server state.
 - Set version 1.0.0, finish CHANGELOG, commit `[release] EduAttend 1.0.0`.
 ## Done when
-- [ ] GitHub Release v1.0.0 has EduAttend.apk, EduAttend.aab, EduAttend-Setup.exe (+ blockmap, latest.yml); Pages and OTA manifest updated
-- [ ] Report lists anything not tested on a real device
+- [~] GitHub Release v1.0.0 has EduAttend.apk, EduAttend.aab, EduAttend-Setup.exe (+ blockmap, latest.yml); Pages and OTA manifest updated
+- [x] Report lists anything not tested on a real device
 ## Log
+
+- Đã chạy: typecheck, 91 test web + 22 test worker, build (JS đầu 154 KB gzip < 250), slop_scan sạch, duyệt /, /new, /settings, /dev/ui ở 360 và 1280 px sáng/tối (không tràn ngang, không lỗi console, nút icon đều có nhãn). Version 1.0.0, CHANGELOG đã có mục 1.0.0.
+- Còn lại: (1) Lighthouse mobile trên bản Pages — lệnh tải lighthouse bị chặn trong phiên, chưa đo; (2) Release v1.0.0 sinh APK/AAB/EXE chỉ chạy được trong GitHub Actions sau commit [release] — kiểm tra sau khi workflow xong; (3) drill offline 3 buổi + 3 máy thật chưa thử trên máy thật.
