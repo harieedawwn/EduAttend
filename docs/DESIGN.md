@@ -7,10 +7,10 @@ Visual reference that already works: `docs/preview/index.html` (open it in a bro
 
 **Signature interaction**: tap a seat on the wooden desk → the sheet slides up → one tap records it with a paper-on-wood sound. **Peak moment**: "Chốt buổi" → a rubber-stamp badge `Đã chốt 07:20` lands beside the count (scale 1.25 → 1 with a small spring, rotated −5°) with the book-closing sound and a short vibration.
 
-## Icon (designed by the user — locked)
+## Icon (designed by the user — APPROVED 2026-12-03, locked)
 `assets/icon/eduattend/`: cream tile `#FDFBF4`, blue tick (`#2253D1`) whose long stroke swells upward and pinches into a red drop (`#EC4F39`), purple at the neck (radial gradient centred on the drop). `reference-by-user.png` is the user's design. The vector is **one pen stroke**: disks along a centreline (straight C0→vertex→arm, Catmull-Rom for the neck and drop), fitted to the reference (`tools/icon/fit.py`, IoU ≈ 0.97); `tools/icon/geo.py` writes `icon.svg`. `foreground.svg` = Android adaptive foreground (background cream), `monochrome.svg` = themed icon. Don't redesign; no 3D, glass or extra shapes.
 
-## Splash
+## Splash (APPROVED 2026-12-03, locked)
 `src/features/splash/markAnim.ts` rebuilds the silhouette every frame from the same centreline (no masks, no stitched pieces): the tick draws as a pen stroke (380 ms, cubic-bezier(.8,0,.12,1), decisive) while the mark settles from 0.92; a blue drop buds out of the stroke's end on a damped spring (ζ 0.55, 2.5 Hz) with the neck thinning as it stretches; red ignites inside the drop and spreads down the neck (320 ms); a 1.2 % nudge when it lands; then `splash.ts` fades 260 ms. ≈ 0.95 s, tap to skip, cold start only, reduced motion → final frame. Reference: docs/preview/icon.html. Android 12 system splash: background `#FDFBF4`, blank icon.
 
 ## Colour roles (values in tokens.css)
