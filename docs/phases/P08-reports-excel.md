@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 11:29Z 2026-12-03
 Needs: P05
 Touches: src/features/report/** (except copyText.ts), tools/check_xlsx.py
 Model: Sonnet 5.5 · medium — the workbook format is spelled out to the XML
