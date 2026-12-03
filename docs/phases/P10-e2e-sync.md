@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T11:46:14Z
 Needs: P09
 Touches: e2e/**, package.json (scripts, devDependencies), playwright.config.ts, docs/phases/P06-sync-roles.md (tick only)
 Model: Sonnet 5.5 · medium — the behaviour exists; this phase proves it end to end with a script
