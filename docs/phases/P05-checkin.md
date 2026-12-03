@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03 10:12 UTC
 Needs: P04
 Touches: src/features/checkin/**, src/features/report/copyText.ts, src/lib/attention.ts, src/db/actions.ts (session/mark actions)
 Model: Opus 5.5 · medium — the signature interaction; feel and layout decisions no spec fully pins down
