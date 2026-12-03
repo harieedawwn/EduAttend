@@ -14,7 +14,7 @@ Attendance app for Vietnamese schools: default-present seat map, 1–2 taps per 
 - `src/db/` — Dexie schema + `actions.ts` (the only place that writes data; each action also queues an Op).
 - `src/sync/` — HLC, outbox, sync client. `src/platform/` — web/Android/Electron adapters, updater, saveFile, haptics.
 - `src/features/<name>/` — onboarding, roster, checkin, scan, card, report, people, settings, splash.
-- `src/sound/sound.ts` + `public/sfx/` — UI sounds (paper on wood). `assets/icon/giotay/` — app icon sources.
+- `src/sound/sound.ts` + `public/sfx/` — UI sounds (paper on wood). `assets/icon/phan/` — app icon sources.
 - `worker/` — Cloudflare Worker (own package.json), `worker/schema.sql`.
 - `electron/`, `android/` — platform shells. `.github/workflows/` — ci, deploy, release.
 

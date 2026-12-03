@@ -7,7 +7,7 @@ Deploy: yes ([deploy] at the end to prove the Pages pipeline) · Screenshots: �
 Read: CLAUDE.md, docs/spec/platforms.md (all), docs/DESIGN.md §Icon §Splash, docs/SETUP.md (to keep it true)
 
 ## Do
-- PWA: `vite-plugin-pwa` (manifest name/short_name EduAttend, theme/background colours from tokens, icons 192/512/maskable from `assets/icon/giotay`), silent update flow §4; disabled on native/Electron.
+- PWA: `vite-plugin-pwa` (manifest name/short_name EduAttend, theme/background colours from tokens, icons 192/512/maskable from `assets/icon/phan`), silent update flow §4; disabled on native/Electron.
 - Capacitor 8 Android project committed (`android/`), plugins and splash per §3, icons via `@capacitor/assets` (commit generated res), Gradle signing from env vars, versionCode/Name from env.
 - `src/platform/`: `isNative`, `isElectron`, `saveFile` (§5), `haptics` native path, `openExternal`, `updater/{web,android,electron}.ts` with one interface (`check()`, `onReady(cb)`, `apply()`), toasts via vi.update strings. Settings shows version + build + `Kiểm tra cập nhật` + download links.
 - Electron shell per §6, preload API, electron-builder config, `.ico` generation script from the SVG (sharp or resvg-js as devDependency).

@@ -10,7 +10,7 @@ User (Vietnamese, prefers short Vietnamese replies, tables for comparisons, act 
 ## State
 - Repo has docs, specs, phases P01–P09 (all TODO), tokens, vi.ts, types, D1 schema, splash, sound player, icons, preview.
 - Preview artifact: https://claude.ai/artifact/8DYsMwEPaCYZueNRwcDGx7 (icons, splash, sound audition, mini check-in).
-- Chosen: icon Giơ tay; sounds all `-a` until the user picks (record picks in docs/DESIGN.md §Sound and `pick` defaults in src/sound/sound.ts).
+- Chosen: icon Nét phấn (4 new crafted directions; user to pick); sounds all `-a` until the user picks (record picks in docs/DESIGN.md §Sound and `pick` defaults in src/sound/sound.ts).
 
 ## Decisions (see notes.md table): no vaul/exceljs/Konsta/KV; per-mark rows + LWW + server seq; P-256 keys in IndexedDB; printed QR cards; web build on Pages; Capgo manual OTA; electron-updater.
 
