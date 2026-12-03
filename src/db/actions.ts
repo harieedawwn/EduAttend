@@ -1,9 +1,9 @@
 // The only place that writes data (CLAUDE.md). Each action writes the row with a fresh HLC AND appends an Op
 // to the outbox in one transaction. Skeleton: later phases add the rest (closeSession, upsertStudent, …).
 import { db, getMeta, setMeta } from './schema';
-import { newId } from './ids';
+import { newId, sessionId as makeSessionId } from './ids';
 import { Hlc, type HlcState } from '../sync/hlc';
-import type { ClassSettings, LocalClass, Mark, MarkSource, MarkStatus, Reason, HHmm, Student } from '../types/attendance';
+import type { ClassSettings, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Mode, Reason, Seat, Session, Slot, Student } from '../types/attendance';
 
 let clock: Hlc | null = null;
 
@@ -120,3 +120,79 @@ export const archiveStudent = (id: string, archived = true) =>
     const cur = await db.students.get(id);
     if (cur) await putStudent({ ...cur, archived, seat: archived ? null : cur.seat });
   });
+
+// ---------- session / mark actions (P05) ----------
+
+async function putSession(s: Session) {
+  const c = await getClock();
+  s.hlc = c.tick();
+  await db.sessions.put(s);
+  await db.outbox.add({ opId: crypto.randomUUID(), classId: s.classId, createdAt: Date.now(), kind: 'session', session: s });
+  await setMeta('hlc', c.state);
+}
+
+/** The session row for class+date+slot, created (open) if missing. */
+export async function ensureSession(classId: string, date: string, slot: Slot, mode: Mode): Promise<Session> {
+  return db.transaction('rw', db.sessions, db.outbox, db.meta, async () => {
+    const id = makeSessionId(classId, date, slot);
+    const cur = await db.sessions.get(id);
+    if (cur) return cur;
+    const s: Session = { id, classId, date, slot, mode, status: 'open', hlc: '' };
+    await putSession(s);
+    return s;
+  });
+}
+
+/** Mark one student; creates the session first when needed. Same transaction, so a reload never sees half. */
+export async function markStudent(i: SetMarkInput & { slot: Slot; mode: Mode }): Promise<Mark> {
+  return db.transaction('rw', db.sessions, db.marks, db.outbox, db.meta, async () => {
+    await ensureSession(i.classId, i.date, i.slot, i.mode);
+    return setMark(i);
+  });
+}
+
+export async function closeSession(classId: string, date: string, slot: Slot, mode: Mode, by = 'local'): Promise<Session> {
+  return db.transaction('rw', db.sessions, db.outbox, db.meta, async () => {
+    const s = await ensureSession(classId, date, slot, mode);
+    const next: Session = { ...s, status: 'closed', closedAt: Date.now(), closedBy: by };
+    await putSession(next);
+    return next;
+  });
+}
+
+export async function reopenSession(id: string): Promise<void> {
+  await db.transaction('rw', db.sessions, db.outbox, db.meta, async () => {
+    const s = await db.sessions.get(id);
+    if (!s || s.status === 'open') return;
+    const next: Session = { ...s, status: 'open' };
+    delete next.closedAt; delete next.closedBy;
+    await putSession(next);
+  });
+}
+
+/** Tổ trưởng: "Xong tổ N" (done=false undoes it). */
+export async function setGroupDone(classId: string, date: string, slot: Slot, mode: Mode, group: number, done: boolean, by = 'local'): Promise<GroupDone> {
+  return db.transaction('rw', db.sessions, db.groupsDone, db.outbox, db.meta, async () => {
+    const s = await ensureSession(classId, date, slot, mode);
+    const c = await getClock();
+    const g: GroupDone = { sessionId: s.id, group, classId, done, by, at: Date.now(), hlc: c.tick() };
+    await db.groupsDone.put(g);
+    await db.outbox.add({ opId: crypto.randomUUID(), classId, createdAt: Date.now(), kind: 'groupDone', groupDone: g });
+    await setMeta('hlc', c.state);
+    return g;
+  });
+}
+
+const sameSeat = (a: Seat | null, b: Seat | null) => !!a && !!b && a.col === b.col && a.row === b.row && a.pos === b.pos;
+
+/** "Sắp chỗ": move a student to `to`; whoever sits there takes the student's old seat. */
+export async function moveSeat(studentId: string, to: Seat): Promise<void> {
+  await db.transaction('rw', db.students, db.outbox, db.meta, async () => {
+    const a = await db.students.get(studentId);
+    if (!a || sameSeat(a.seat, to)) return;
+    const b = (await db.students.where('classId').equals(a.classId).toArray()).find((s) => !s.archived && s.id !== a.id && sameSeat(s.seat, to));
+    const from = a.seat;
+    await putStudent({ ...a, seat: { ...to } });
+    if (b) await putStudent({ ...b, seat: from ? { ...from } : null });
+  });
+}

@@ -55,3 +55,33 @@ describe('roster actions', () => {
     expect(await db.outbox.count()).toBeGreaterThan(5);
   });
 });
+
+describe('session actions', () => {
+  it('markStudent creates the session once, close/reopen queue ops, groupDone, moveSeat swaps', async () => {
+    const a = await import('./actions');
+    const cls = await a.createClass('10A1', { groups: 2 }, [{ name: 'An', group: 1 }, { name: 'Bình', group: 1 }, { name: 'Chi', group: 2 }]);
+    const st = (await db.students.where('classId').equals(cls.id).toArray()).sort((x, y) => x.order - y.order);
+    const base = { sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S' as const, mode: 'tap' as const };
+    await db.outbox.clear();
+    await a.markStudent({ ...base, studentId: st[0]!.id, status: 'abs_unex' });
+    await a.markStudent({ ...base, studentId: st[1]!.id, status: 'late_ex', time: '07:18' });
+    expect(await db.sessions.count()).toBe(1);
+    expect((await db.outbox.toArray()).map((o) => o.kind).sort()).toEqual(['mark', 'mark', 'session']);
+    const closed = await a.closeSession(cls.id, '2026-12-03', 'S', 'tap', 'M1');
+    expect(closed).toMatchObject({ status: 'closed', closedBy: 'M1' });
+    expect(closed.closedAt).toBeGreaterThan(0);
+    await a.reopenSession(closed.id);
+    const re = await db.sessions.get(closed.id);
+    expect(re?.status).toBe('open');
+    expect(re?.closedAt).toBeUndefined();
+    await a.setGroupDone(cls.id, '2026-12-03', 'S', 'group', 2, true);
+    expect(await db.groupsDone.get([closed.id, 2])).toMatchObject({ done: true });
+    // swap An (0,0,0) with Chi (1,0,0); then move An to an empty seat
+    await a.moveSeat(st[0]!.id, { col: 1, row: 0, pos: 0 });
+    expect((await db.students.get(st[0]!.id))!.seat).toEqual({ col: 1, row: 0, pos: 0 });
+    expect((await db.students.get(st[2]!.id))!.seat).toEqual({ col: 0, row: 0, pos: 0 });
+    await a.moveSeat(st[0]!.id, { col: 1, row: 3, pos: 1 });
+    expect((await db.students.get(st[0]!.id))!.seat).toEqual({ col: 1, row: 3, pos: 1 });
+    expect((await db.students.get(st[2]!.id))!.seat).toEqual({ col: 0, row: 0, pos: 0 });
+  });
+});
