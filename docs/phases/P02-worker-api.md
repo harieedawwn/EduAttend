@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03T08:36:16Z
 Needs: -
 Touches: worker/**
 Model: Sonnet 5.5 · high — auth, permission scoping and LWW/seq logic must be exact; tests define correctness
