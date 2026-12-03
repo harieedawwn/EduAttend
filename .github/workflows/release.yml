@@ -33,7 +33,12 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK (preinstalled on ubuntu-latest; accept licenses, add platform 36)
+        run: |
+          # android-actions/setup-android@v3 fails on this image ("Failed to find package 'tools'"), so use the SDK that ships with the runner
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0" > /dev/null
       - name: Phiên bản
         run: |
           echo "ANDROID_VERSION_CODE=$(( $(git log -1 --format=%ct) / 60 ))" >> "$GITHUB_ENV"
