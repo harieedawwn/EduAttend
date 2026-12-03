@@ -31,7 +31,8 @@ afterEach(() => { cleanup(); vitest.useRealTimers(); });
 const html = (el: HTMLElement) => {
   const c = el.cloneNode(true) as HTMLElement;
   c.querySelectorAll('.sheet[aria-hidden="true"]').forEach((s) => s.remove());
-  return c.innerHTML.replace(/ count-n-anim/g, '');
+  // "Đi trễ lúc 13:32" shows the real clock, which the fake timers move on between cycles: not drift.
+  return c.innerHTML.replace(/ count-n-anim/g, '').replace(/\b\d{2}:\d{2}\b/g, 'hh:mm');
 };
 
 describe.each(DEMOS)('demo %s', (_, Demo, length) => {

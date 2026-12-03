@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+- Sửa các lỗi tester gặp: sau khi chốt buổi thì chạm vào học sinh chỉ báo "đã chốt", muốn sửa phải Mở lại
+- Sổ và báo cáo Excel tính đúng buổi chiều; Cài đặt có mục "Buổi chính" (Sáng/Chiều)
+- Thay đổi không gửi được lên máy chủ không còn mất âm thầm: góc trên báo, chạm vào để Thử lại hoặc Bỏ
+- Sơ đồ 6 tổ trên điện thoại không còn mất Tổ 1; tên dài không làm tràn màn hình
+- Vào lớp khác bằng mã ngay trong app; mỗi lớp giữ khoá học sinh riêng
+- In thẻ cả lớp ra một tệp duy nhất; nút Quay lại của Android đóng bảng đang mở
+- Giao diện mới "Giấy và mực": ba bảng màu (Dấu son là mặc định), chuyển màu mượt, máy tính để bàn chia hai ngăn và có phím tắt
+- Biểu tượng app sắc nét hơn trên Android và Windows
+- Hướng dẫn nhanh có hình minh hoạ chạy thử trên giao diện thật; mở lại ở Cài đặt → Xem hướng dẫn
+
 ## 1.0.1
 - Sửa lỗi app Android đứng ở màn hình khởi động
 
