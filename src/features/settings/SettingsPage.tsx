@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { vi } from '../../constants/vi';
 import { usePrefs, type ThemePref } from '../../app/prefs';
 import { Segmented, Switch } from '../../ui';
+import { AppSection } from './AppSection';
 
 export function SettingsPage() {
   const { sound, vibrate, theme, set } = usePrefs();
@@ -19,7 +20,7 @@ export function SettingsPage() {
       </div>
       <h2 className="h2">{vi.settings.theme}</h2>
       <Segmented label={vi.settings.theme} value={theme} options={themes} onChange={(v) => void set({ theme: v })} />
-      <p className="num" style={{ color: 'var(--ink-2)', fontSize: 'var(--fs-sm)', marginTop: 'var(--s6)' }}>{vi.settings.version(`${__APP_VERSION__}`)}</p>
+      <AppSection />
     </main>
   );
 }

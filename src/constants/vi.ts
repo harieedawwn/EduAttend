@@ -177,6 +177,10 @@ export const vi = {
     download: 'Tải bản mới',
     check: 'Kiểm tra cập nhật',
     upToDate: 'Đang dùng bản mới nhất',
+    checking: 'Đang kiểm tra…',
+    checkFailed: 'Không kiểm tra được. Thử lại sau',
+    notesTitle: (v: string) => `Có gì mới ở ${v}`,
+    noNotes: 'Sửa lỗi và cải thiện nhỏ',
   },
 
   settings: {
@@ -192,6 +196,10 @@ export const vi = {
     mode: 'Cách điểm danh',
     view: 'Kiểu hiển thị',
     version: (v: string) => `Phiên bản ${v}`,
+    build: (b: number) => `Bản dựng ${b}`,
+    openInBrowser: 'Mở bằng trình duyệt để tải',
+    copyLink: 'Sao chép liên kết',
+    sectionApp: 'Ứng dụng',
     getApp: 'Tải app',
     android: 'Android (APK)',
     windows: 'Windows',

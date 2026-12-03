@@ -1,0 +1,24 @@
+appId: vn.eduattend.app
+productName: EduAttend
+directories: { output: release, buildResources: build }
+files:
+  - dist/**
+  - dist-electron/**
+  - build/icon.ico
+  - package.json
+  - "!node_modules/**"        # everything is bundled by Vite / esbuild
+asar: true
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.ico
+  artifactName: EduAttend-Setup.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  artifactName: EduAttend-Setup.${ext}
+  deleteAppDataOnUninstall: false
+publish:
+  provider: github
+  owner: harieedawwn
+  repo: EduAttend

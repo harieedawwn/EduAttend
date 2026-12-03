@@ -5,11 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest"
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit && tsc -p electron --noEmit",
+    "test": "vitest",
+    "electron:build": "node tools/build-electron.mjs",
+    "electron:dist": "npm run build && npm run electron:build && electron-builder --win --publish never",
+    "ota": "node tools/make-ota.mjs",
+    "icons:ico": "node tools/make-ico.mjs"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
+    "@capgo/capacitor-updater": "^8.54.2",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "dexie": "^4.4.7",
     "lucide-react": "^1.87.0",
@@ -19,6 +32,10 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -26,11 +43,22 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.8",
+    "fflate": "^0.8.3",
     "jsdom": "^31.0.1",
+    "png-to-ico": "^3.0.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "main": "dist-electron/main.cjs",
+  "description": "Điểm danh nhanh cho lớp học",
+  "author": "EduAttend",
+  "homepage": "https://harieedawwn.github.io/EduAttend/"
 }

@@ -4,6 +4,8 @@ import { Home } from './Home';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { DevUi } from './DevUi';
 import { ToastHost } from '../ui';
+import { UpdateHost } from '../platform/updater/UpdateHost';
+import '../platform/updater/update.css';
 
 export function App() {
   return (
@@ -15,6 +17,7 @@ export function App() {
         <Route component={Home} />
       </Switch>
       <ToastHost />
+      <UpdateHost />
     </Router>
   );
 }

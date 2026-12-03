@@ -1,0 +1,114 @@
+name: deploy
+# [deploy] in the head commit message deploys the Worker (if Cloudflare secrets exist) and the web app to GitHub Pages.
+# [release] is handled by release.yml, which calls this workflow first (so the APK/EXE use the same API URL).
+# Pages must be enabled once: Settings → Pages → Source: GitHub Actions (docs/SETUP.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      api:
+        description: Worker URL ('' = local-only mode)
+        value: ${{ jobs.worker.outputs.api }}
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - id: g
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          EVENT: ${{ github.event_name }}
+          WF: ${{ github.workflow }}
+        run: |
+          # direct push: only with [deploy]. Manual run, or called by release.yml (github.workflow = 'release'): always.
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$WF" != "deploy" ] || printf '%s' "$MSG" | grep -qF '[deploy]'; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
+  worker:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.url.outputs.api }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Kiểm tra secret Cloudflare
+        id: has
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "### ⚠️ Bỏ qua máy chủ" >> "$GITHUB_STEP_SUMMARY"
+            echo "Chưa có \`CLOUDFLARE_API_TOKEN\` hoặc \`CLOUDFLARE_ACCOUNT_ID\`. App vẫn chạy ở chế độ chỉ lưu trên máy. Làm theo docs/SETUP.md mục 2 để bật đồng bộ." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.has.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.has.outputs.ok == 'true'
+        with: { node-version: 22, cache: npm, cache-dependency-path: worker/package-lock.json }
+      - name: Deploy Worker
+        id: deploy
+        if: steps.has.outputs.ok == 'true'
+        continue-on-error: true   # a Cloudflare hiccup must not block the web deploy; the error is shown below
+        working-directory: worker
+        run: |
+          npm ci --no-audit --no-fund
+          npx wrangler deploy 2>&1 | tee ../wrangler.log
+      - name: Địa chỉ API và kiểm tra sức khoẻ
+        id: url
+        if: steps.has.outputs.ok == 'true'
+        run: |
+          api=""
+          if [ "${{ steps.deploy.outcome }}" = "success" ]; then
+            api=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' wrangler.log | head -n1 || true)
+          fi
+          if [ -z "$api" ]; then
+            echo "::error::Không triển khai được Worker (xem bước Deploy Worker). Lỗi hay gặp: chưa đặt tên miền phụ workers.dev — docs/SETUP.md mục 2, bước 2."
+            echo "### ❌ Worker lỗi" >> "$GITHUB_STEP_SUMMARY"
+            echo "Web vẫn được đưa lên ở chế độ chỉ lưu trên máy." >> "$GITHUB_STEP_SUMMARY"
+          else
+            ok=""
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS "$api/api/health" | grep -q '"ok":true'; then ok=1; break; fi; sleep 5
+            done
+            if [ -n "$ok" ]; then echo "### ✅ API: $api" >> "$GITHUB_STEP_SUMMARY"
+            else echo "::error::$api/api/health không trả lời"; echo "### ❌ $api/api/health không trả lời" >> "$GITHUB_STEP_SUMMARY"; api=""; fi
+          fi
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+
+  web:
+    needs: [gate, worker]
+    if: ${{ !cancelled() && needs.gate.outputs.run == 'true' && needs.worker.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Build
+        env:
+          VITE_API_BASE: ${{ needs.worker.outputs.api }}
+        run: npm run build
+      - name: OTA bundle + manifest
+        run: node tools/make-ota.mjs && cat dist/ota/manifest.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Tóm tắt
+        run: |
+          echo "### ✅ Web: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "OTA: ${{ steps.deployment.outputs.page_url }}ota/manifest.json" >> "$GITHUB_STEP_SUMMARY"

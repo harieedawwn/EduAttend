@@ -1,0 +1,139 @@
+name: release
+# [release] in the head commit message: deploy web + Worker, then build APK + EXE and publish a GitHub Release.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+    uses: ./.github/workflows/deploy.yml
+    permissions: { contents: read, pages: write, id-token: write }
+    secrets: inherit
+
+  android:
+    needs: deploy
+    # build even if the deploy job failed (e.g. Pages not enabled yet); API base is then empty (local-only)
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) }}
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.ks.outputs.signed }}
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: android-actions/setup-android@v3
+      - name: Phiên bản
+        run: |
+          echo "ANDROID_VERSION_CODE=$(( $(git log -1 --format=%ct) / 60 ))" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - run: npm ci --no-audit --no-fund
+      - name: Build web
+        env:
+          VITE_API_BASE: ${{ needs.deploy.outputs.api }}
+        run: npm run build
+      - run: npx cap sync android
+      - name: Keystore
+        id: ks
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "### ⚠️ APK chưa ký" >> "$GITHUB_STEP_SUMMARY"
+            echo "Thiếu secret keystore (\`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_KEYSTORE_PASSWORD\`, \`ANDROID_KEY_ALIAS\`, \`ANDROID_KEY_PASSWORD\`). Chỉ tạo \`EduAttend-debug.apk\` trong Artifacts, không đưa lên bản phát hành. Làm theo docs/SETUP.md mục 3." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Gradle (ký)
+        if: steps.ks.outputs.signed == 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon -q
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/EduAttend.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../out/EduAttend.aab
+      - name: Gradle (debug)
+        if: steps.ks.outputs.signed != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -q
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/EduAttend-debug.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*, if-no-files-found: error }
+
+  windows:
+    needs: deploy
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Build web
+        env:
+          VITE_API_BASE: ${{ needs.deploy.outputs.api }}
+        run: npm run build
+      - run: npm run electron:build
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # unsigned: SmartScreen warns on first install (docs/SETUP.md)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            release/EduAttend-Setup.exe
+            release/EduAttend-Setup.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+
+  publish:
+    needs: [android, windows]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Ghi chú phát hành
+        id: meta
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          node tools/changelog.mjs "$v" > notes.md
+          ls -la files
+      - name: Bản phát hành
+        if: needs.android.outputs.signed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: EduAttend ${{ steps.meta.outputs.version }}
+          body_path: notes.md
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            files/EduAttend.apk
+            files/EduAttend.aab
+            files/EduAttend-Setup.exe
+            files/EduAttend-Setup.exe.blockmap
+            files/latest.yml
+      - name: Không phát hành khi APK chưa ký
+        if: needs.android.outputs.signed != 'true'
+        run: |
+          echo "### ⚠️ Chưa tạo bản phát hành" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK chưa được ký nên không đưa lên Releases (link tải cố định sẽ trỏ vào bản không cập nhật đè được). Lấy file thử trong Artifacts, hoặc thêm keystore theo docs/SETUP.md mục 3 rồi chạy lại." >> "$GITHUB_STEP_SUMMARY"

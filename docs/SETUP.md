@@ -1,6 +1,6 @@
 # Hướng dẫn cài đặt một lần
 
-Có 3 việc, làm theo thứ tự nào cũng được. App vẫn chạy khi chưa làm việc nào: chưa có Cloudflare thì app chỉ lưu trên máy; chưa có keystore thì GitHub chỉ tạo bản APK thử.
+Có 4 việc, làm theo thứ tự nào cũng được. App vẫn chạy khi chưa làm việc nào: chưa có Cloudflare thì app chỉ lưu trên máy; chưa có keystore thì GitHub chỉ tạo bản APK thử.
 
 ---
 
@@ -75,9 +75,18 @@ Trên Windows, mở **PowerShell** (bấm Start, gõ PowerShell):
 
 ---
 
-## 4. Phát hành và cài đặt
+## 4. Bật GitHub Pages (để có bản web và cập nhật ngầm), khoảng 1 phút
 
-- Claude Code tự commit với chữ `[deploy]` (cập nhật web + máy chủ) hoặc `[release]` (thêm APK, EXE và bản phát hành trên GitHub). Cậu cũng có thể vào **Actions → Release → Run workflow**.
+GitHub repo **harieedawwn/EduAttend** → **Settings** → **Pages** → mục *Build and deployment* → **Source** chọn **GitHub Actions**. Không cần chọn nhánh hay thư mục. Chưa bật thì bước *web* của Deploy báo lỗi `Get Pages site failed`; các bản APK/EXE vẫn build được.
+
+Sau lần Deploy đầu, `https://harieedawwn.github.io/EduAttend/` mở được và `…/ota/manifest.json` có dữ liệu. App Android dựa vào file này để tự cập nhật phần giao diện.
+
+---
+
+## 5. Phát hành và cài đặt
+
+- Claude Code tự commit với chữ `[deploy]` (cập nhật web + máy chủ) hoặc `[release]` (thêm APK, EXE và bản phát hành trên GitHub; workflow Release tự chạy Deploy trước). Cậu cũng có thể vào **Actions → Deploy** hoặc **Actions → Release → Run workflow**.
+- Chưa có keystore: Release vẫn build, nhưng chỉ để file `EduAttend-debug.apk` trong **Artifacts** của lần chạy và **không** tạo bản phát hành (link tải cố định sẽ chưa có file). Thiếu secret Cloudflare thì bước máy chủ được bỏ qua, ghi rõ trong phần *Summary* của lần chạy.
 - Link tải cố định, luôn là bản mới nhất:
   - Android: `https://github.com/harieedawwn/EduAttend/releases/latest/download/EduAttend.apk`
   - Windows: `https://github.com/harieedawwn/EduAttend/releases/latest/download/EduAttend-Setup.exe`
