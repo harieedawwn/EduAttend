@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-03 12:55 UTC
 Needs: P11
 Touches: src/styles/**, src/ui/**, src/features/**/*.css, src/features/checkin/** (layout only), src/app/**, src/features/settings/**, src/constants/vi.ts, docs/DESIGN.md
 Model: Opus 5.5 · medium — the visual redesign; taste and layout decisions a spec can't fully pin down
