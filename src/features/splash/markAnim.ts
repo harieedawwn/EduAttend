@@ -79,18 +79,20 @@ const spring = (zeta: number, hz: number) => (t: number) => {
   const w = 2 * Math.PI * hz, wd = w * Math.sqrt(1 - zeta * zeta);
   return 1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t));
 };
-const easeDraw = bez(0.65, 0, 0.2, 1), easeOut = bez(0.16, 1, 0.3, 1);
-const dropSpring = spring(0.42, 1.55), headSpring = spring(0.5, 1.9);
+const easeDraw = bez(0.8, 0, 0.12, 1), easeOut = bez(0.16, 1, 0.3, 1), easeInk = bez(0.3, 0, 0.1, 1);
+const dropSpring = spring(0.55, 2.5), headSpring = spring(0.62, 2.9);
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
-export const DURATION = 1500;
+export const DURATION = 950;
 /** Full state at time t (ms). */
 export function at(t: number) {
-  const draw = easeDraw(clamp((t - 120) / 640));
-  const grow = dropSpring((t - 600) / 1000);
-  const head = headSpring((t - 650) / 1000);
-  const scale = 0.9 + 0.1 * easeOut(clamp(t / 1000)) - 0.015 * Math.sin(Math.PI * clamp((t - 900) / 420));
-  return { ...framePath(draw, grow, head), inkR: 1 + 279 * Math.max(0, head), scale };
+  const draw = easeDraw(clamp((t - 40) / 380));
+  const grow = dropSpring((t - 360) / 1000);
+  const head = headSpring((t - 390) / 1000);
+  // the drop comes out blue, then red ignites from its centre and spreads down the neck
+  const ink = easeInk(clamp((t - 470) / 320));
+  const scale = 0.92 + 0.08 * easeOut(clamp(t / 520)) - 0.012 * Math.sin(Math.PI * clamp((t - 520) / 260));
+  return { ...framePath(draw, grow, head), inkR: 1 + 279 * ink * Math.max(0.6, Math.min(1.05, head)), scale };
 }
 
 /** Plays the mark inside an <svg> that has <path id="mark-path"> and <radialGradient id="ink">. Returns a stop fn. */
