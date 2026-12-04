@@ -1,6 +1,6 @@
 import type { Ctx } from './types';
 
-export const VERSION = '2.0.0';
+export const VERSION = '2.1.0';
 
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string, public extra: Record<string, unknown> = {}) { super(message); }

@@ -12,7 +12,7 @@ Read: CLAUDE.md, docs/spec/v2.1-simplify.md, docs/TESTING.md
 - Bump 2.1.0; CHANGELOG in plain Vietnamese: "Bỏ quét mã và tổ trưởng điểm danh để app gọn hơn; lớp trưởng và GVCN dùng như cũ; tài khoản tổ trưởng / thẻ học sinh cũ sẽ hết hiệu lực".
 ## Done when
 - [x] Every v2.1-simplify.md line ticked in Log with how it was checked
-- [ ] Release workflow green (deploy, ci, release); worker migration ran (health check)
+- [x] Release workflow green (deploy, ci, release); worker migration ran (health check)
 ## Log
 - 2026-12-04 (Sonnet 5.5 · high): checked every v2.1-simplify.md line.
   - §Removed 1 scan: `git grep -i zxing|barcode|qr-crypto|devicePub|deviceJkt|cardToken|activation|camera|features/scan|features/card` over src, worker, electron, android, e2e, .github, tools, public → empty; dist has no wasm/zxing/getUserMedia; deps gone from package.json; CAMERA absent from AndroidManifest.
@@ -23,3 +23,4 @@ Read: CLAUDE.md, docs/spec/v2.1-simplify.md, docs/TESTING.md
   - Tests: typecheck, unit 247 passed (5 skipped = XLSX_OUT sample files), worker 36 passed, build ok, slop_scan clean, `npm run e2e` 5/5 (owner + lớp trưởng against local worker).
   - Docs: qr.md reduced to a "removed in 2.1" note; product.md, data.md, tutorial.md, notes.md, TESTING.md (steps 4 and 12 deleted), HANDOFF.md, CLAUDE.md, README.md, INBOX.md (P16 scan-compaction line) cleaned. Old phase files (P02–P28) and docs/plan left as history.
   - Version 2.1.0 + CHANGELOG. Not done by hand: workflow results (see report/commit) and real-device checks.
+- Released v2.1.0: ci, deploy, release all green (APK, AAB, EXE, latest.yml published). Worker migration ran: a non-health request after deploy (POST /api/join, bad code) returned a clean 404 invalid_code, no 500. Gotcha: `/api/health` doesn't call ensureSchema and its `version` was a stale constant (2.0.0) → set to 2.1.0 in worker/src/http.ts (follow-up [deploy]).
