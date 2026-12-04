@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04 05:51 UTC
 Needs: P17
 Touches: src/crypto/**, src/sync/**, src/db/**, src/features/onboarding/**, src/features/people/**, src/features/settings/**, worker/src/**, worker/schema.sql, worker/test/**, src/constants/vi.ts
 Model: Opus 5.5 · high — key management and a live migration; a mistake makes classes unreadable
