@@ -11,23 +11,21 @@ Source of truth for types: `src/types/attendance.ts`. Server schema: `worker/sch
 Database `eduattend`, version 1. Call `navigator.storage.persist()` once after onboarding.
 | Store | Key | Indexes | Notes |
 |---|---|---|---|
-| `classes` | `id` | | `Class` + `myRole`, `myGroup`, `token` (per-class bearer token), `cursor` (last server seq) |
+| `classes` | `id` | | `Class` + `myRole`, `token` (per-class bearer token), `cursor` (last server seq) |
 | `students` | `id` | `classId`, `[classId+group]` | `Student` |
 | `members` | `id` | `classId` | `Member` (only owner sees all) |
 | `sessions` | `id` | `classId`, `[classId+date]` | `Session` |
 | `marks` | `[sessionId+studentId]` | `sessionId`, `[classId+date]`, `studentId` | `Mark`; absence of a row = default |
-| `groupsDone` | `[sessionId+group]` | `sessionId` | `GroupDone` |
 | `outbox` | `opId` | `classId` | pending `Op`s, FIFO by `createdAt` |
-| `meta` | `key` | | deviceId, hlc state, prefs, onboarding answers, studentKey (CryptoKeyPair, non-extractable private) |
+| `meta` | `key` | | deviceId, hlc state, prefs, onboarding answers |
 
-Rule: UI writes go through `src/db/actions.ts` (one function per user action: `setMark`, `closeSession`, `reopenSession`, `markGroupDone`, `upsertStudent`, `moveSeat`, …). Each action writes the row with a fresh HLC **and** appends an Op to `outbox` in one Dexie transaction. Components never write tables directly.
+Rule: UI writes go through `src/db/actions.ts` (one function per user action: `setMark`, `closeSession`, `reopenSession`, `upsertStudent`, `moveSeat`, …). Each action writes the row with a fresh HLC **and** appends an Op to `outbox` in one Dexie transaction. Components never write tables directly.
 
 ## 3. Ops (client → server)
 ```ts
 type Op =
   | { opId; kind: 'mark'; mark: Mark }                     // includes status 'present' to clear
   | { opId; kind: 'session'; session: Session }            // open/close/reopen, LWW by hlc
-  | { opId; kind: 'groupDone'; groupDone: GroupDone }
   | { opId; kind: 'student'; student: Student }            // create/update/archive, seat moves
   | { opId; kind: 'class'; cls: ClassSettingsPatch }       // owner only
 ```
@@ -46,10 +44,10 @@ ON CONFLICT(session_id, student_id) DO UPDATE SET
   source=excluded.source, hlc=excluded.hlc, seq=excluded.seq
 WHERE excluded.hlc > marks.hlc;
 ```
-3. Then pull: rows of this class with `seq > cursor` from `students`, `members` (owner/class only; never token hashes), `sessions`, `marks`, `groups_done`, and `classes` row, each `ORDER BY seq LIMIT 500`; response `{ cursor: maxSeqSeen, more: boolean, ... , rejected: [{opId, reason}] }`.
+3. Then pull: rows of this class with `seq > cursor` from `students`, `members` (owner/class only; never token hashes), `sessions`, `marks`, and `classes` row, each `ORDER BY seq LIMIT 500`; response `{ cursor: maxSeqSeen, more: boolean, ... , rejected: [{opId, reason}] }`.
 Client applies pulled rows with the same LWW rule (keep the row with the larger hlc), calls `hlc.receive` on each, deletes acknowledged ops from `outbox`, stores `cursor`, loops while `more`.
 
-Triggers (product.md §8): start, foreground, `online`, 1.5 s after a local change (debounced), button, and a 10 s poll only on the group-review and scan screens. Errors: exponential backoff 2 s → 5 min; a 401/403 marks the class "Mất quyền truy cập" and stops syncing it.
+Triggers (product.md §8): start, foreground, `online`, 1.5 s after a local change (debounced), button. Errors: exponential backoff 2 s → 5 min; a 401/403 marks the class "Mất quyền truy cập" and stops syncing it.
 
 Quota maths (worst realistic case 30 classes × 6 devices): ≈ 30×6×(4 opens + 10 debounced pushes) ≈ 2.5K requests/day ≪ 100K. Rows written ≈ marks changed + 1 counter per request ≪ 100K.
 
@@ -59,27 +57,26 @@ Quota maths (worst realistic case 30 classes × 6 devices): ≈ 30×6×(4 opens 
 | `GET /health` | — | `{ ok: true, version }` |
 | `POST /classes` | — (rate-limited per IP in memory) | `{ cls, students[] }` → `{ classId, token, memberId, recoveryCode }` |
 | `POST /recover` | — | `{ recoveryCode }` → new owner `{ classId, token, memberId }` |
-| `POST /join` | — | `{ code, name, devicePub? }` → `{ classId, token, memberId, role, group?, studentId? }` + full snapshot (as sync pull with cursor 0) |
+| `POST /join` | — | `{ code, name }` → `{ classId, token, memberId, role }` + full snapshot (as sync pull with cursor 0) |
 | `POST /classes/:id/sync` | any member | see §4 |
-| `POST /classes/:id/invites` | owner | `{ role: 'owner'\|'class'\|'group', group?, label }` → `{ code, expiresAt }` (60 min, one use) |
-| `POST /classes/:id/activation` | owner | `{ studentIds[] }` → `[{ studentId, code, expiresAt }]` (14 days, one use, role `student`) |
+| `POST /classes/:id/invites` | owner | `{ role: 'owner'\|'class', label }` → `{ code, expiresAt }` (60 min, one use) |
 | `GET /classes/:id/members` | owner | members without hashes, with `lastSeenAt` |
 | `POST /classes/:id/members/:mid/revoke` | owner | sets `revoked_at` (immediate: every request checks it) |
-| `POST /classes/:id/students/:sid/reset-device` | owner | clears `device_pub/device_jkt`, revokes that student's member, returns a fresh activation code |
-| `GET /me` | student | own marks of the last 30 days + `{ name, className }` |
 | `DELETE /classes/:id` | owner | deletes every row of the class |
 
-- Auth: `Authorization: Bearer <token>`; server stores `SHA-256(token)` hex only; tokens are 32 random bytes base64url. Codes (invite, activation, recovery) are stored hashed too; compare after normalising (uppercase, strip `-`/spaces, map `I,L→1`, `O→0`, drop `U`).
+- Auth: `Authorization: Bearer <token>`; server stores `SHA-256(token)` hex only; tokens are 32 random bytes base64url. Codes (invite, recovery) are stored hashed too; compare after normalising (uppercase, strip `-`/spaces, map `I,L→1`, `O→0`, drop `U`).
 - CORS: allow `https://harieedawwn.github.io`, `https://localhost` (Capacitor), `app://eduattend` (Electron), `http://localhost:5173` (dev). Preflight cached 1 day.
-- Errors: `{ error: 'code', message: 'Vietnamese sentence for the UI' }` with 400/401/403/404/409/429. 409 `device_taken` when a device key is already bound to another student of that class.
+- Errors: `{ error: 'code', message: 'Vietnamese sentence for the UI' }` with 400/401/403/404/409/429.
 - Keep each handler < 10 ms CPU: no bcrypt; SHA-256 via `crypto.subtle`.
 
 ## 6. Permission checks (server, every op)
 - Member must exist, belong to the class, `revoked_at IS NULL`.
-- `mark`: owner/class any student of the class; group only students with `grp = member.grp`; student never.
-- `session` close/reopen: owner/class. `groupDone`: group for own group, owner/class any.
+- `mark`: owner/class any student of the class.
+- `session` close/reopen: owner/class.
 - `student`, `class`: owner only. Seat moves: owner only.
 - Reject (not error the whole batch): add to `rejected` and continue.
 
 ## 7. Migrations
 The Worker applies `worker/schema.sql` statements idempotently on first request per isolate (guarded by `meta(k='schema')` version). No manual migration step in CI.
+
+> 2.1: roles `group`/`student`, `groupsDone`/`groupDone`, activation, reset-device and `GET /me` were removed (docs/spec/v2.1-simplify.md). Schema 5 revokes old group/student members.

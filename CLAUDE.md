@@ -1,6 +1,6 @@
 # EduAttend
 
-Attendance app for Vietnamese schools: default-present class list, 1–2 taps per exception, works offline, syncs between teacher / lớp trưởng / tổ trưởng, student QR cards, monthly Excel register. Ships as web (GitHub Pages), Android APK (Capacitor 8) and Windows EXE (Electron) from one Vite + React + TS build. API: Cloudflare Worker + D1 (optional — without it the app is a local notebook). Target: v2.0.0 (spec: docs/spec/v2.md wins over older specs).
+Attendance app for Vietnamese schools: default-present class list, 1–2 taps per exception, works offline, syncs between teacher / lớp trưởng, monthly Excel register. Ships as web (GitHub Pages), Android APK (Capacitor 8) and Windows EXE (Electron) from one Vite + React + TS build. API: Cloudflare Worker + D1 (optional — without it the app is a local notebook). Target: v2.1.0 (2.1 removed scan check-in and group-leader mode: docs/spec/v2.1-simplify.md) (spec: docs/spec/v2.md wins over older specs).
 
 ## Commands
 - `npm ci --no-audit --no-fund` · `npm run dev` · `npm run build` · `npm run typecheck` · `npm test -- --run --reporter=dot`
@@ -13,13 +13,13 @@ Attendance app for Vietnamese schools: default-present class list, 1–2 taps pe
 - `src/styles/tokens.css` — design tokens. `src/ui/` — shared components (DESIGN.md table).
 - `src/db/` — Dexie schema + `actions.ts` (the only place that writes data; each action also queues an Op).
 - `src/sync/` — HLC, outbox, sync client. `src/platform/` — web/Android/Electron adapters, updater, saveFile, haptics.
-- `src/features/<name>/` — onboarding, roster, checkin, scan, card, report, people, settings, splash.
+- `src/features/<name>/` — onboarding, roster, checkin, report, people, settings, splash.
 - `src/sound/sound.ts` + `public/sfx/` — UI sounds (paper on wood). `assets/icon/eduattend/` — app icon sources.
 - `worker/` — Cloudflare Worker (own package.json), `worker/schema.sql`.
 - `electron/`, `android/` — platform shells. `.github/workflows/` — ci, deploy, release.
 
 ## Rules
-- Read only the spec sections your phase lists. Specs: docs/spec/product.md, data.md, platforms.md, qr.md, excel.md, notes.md; design: docs/DESIGN.md (+ docs/preview/index.html as the visual reference).
+- Read only the spec sections your phase lists. Specs: docs/spec/product.md, data.md, platforms.md, excel.md, notes.md; design: docs/DESIGN.md (+ docs/preview/index.html as the visual reference).
 - No string literals for UI text in components — add to `vi.ts`. No new colours, radii or durations outside `tokens.css`.
 - Data writes only through `src/db/actions.ts`; never block a tap on the network.
 - Files ≤ ~300 lines, one purpose each. TypeScript strict, no `any` without a comment saying why.

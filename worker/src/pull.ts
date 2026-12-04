@@ -47,6 +47,5 @@ export async function pull(db: D1Database, me: Me, cursor: number): Promise<Pull
     members: upto(members).map(toMember),
     sessions: upto(sessions).map(toSession),
     marks: upto(marks).map(toMark),
-    groupsDone: [], // removed in 2.1; the field stays until the client type drops it (P28)
   };
 }

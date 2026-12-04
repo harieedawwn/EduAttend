@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+- Bỏ quét mã và tổ trưởng điểm danh để app gọn hơn; lớp trưởng và GVCN dùng như cũ
+- Tài khoản tổ trưởng và thẻ học sinh cũ sẽ hết hiệu lực (máy đó chọn xoá lớp khỏi máy)
+- Không còn bước "Cách điểm danh" khi tạo lớp: chỉ còn một cách, chạm vào bạn vắng
+- Dữ liệu điểm danh cũ, sao lưu cũ vẫn mở bình thường; "Theo tổ" và cột Tổ trong Excel giữ nguyên
+
 ## 2.0.1
 - Đổi tên bảng màu: Xanh dương, Đỏ, Trắng
 

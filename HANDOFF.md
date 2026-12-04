@@ -1,8 +1,8 @@
 # Handoff — EduAttend (for a fresh manager chat)
-Updated 2026-12-04 · v2.0.1 released · all phases P01–P25 DONE.
+Updated 2026-12-04 · v2.1.0 · all phases P01–P29 DONE.
 
 ## What it is
-Attendance app for Vietnamese teachers (GVCN, lớp trưởng, tổ trưởng). One Vite + React 19 + TS build → web (GitHub Pages), Android APK (Capacitor 8), Windows EXE (Electron). Optional API: Cloudflare Worker `eduattend-api` + D1 (Free plan). Read `CLAUDE.md` first (rules, commands, code map), then `docs/spec/v2.md` (2.0 spec, wins over older specs). Research facts: `docs/spec/notes.md`.
+Attendance app for Vietnamese teachers (GVCN, lớp trưởng). One Vite + React 19 + TS build → web (GitHub Pages), Android APK (Capacitor 8), Windows EXE (Electron). Optional API: Cloudflare Worker `eduattend-api` + D1 (Free plan). Read `CLAUDE.md` first (rules, commands, code map), then `docs/spec/v2.md` (2.0 spec, wins over older specs). Research facts: `docs/spec/notes.md`.
 - Repo: https://github.com/harieedawwn/EduAttend (public; Pages source = GitHub Actions)
 - Web: https://harieedawwn.github.io/EduAttend/ · APK/EXE: `…/releases/latest/download/EduAttend.apk` / `EduAttend-Setup.exe` · API: https://eduattend-api.eduattend.workers.dev
 
@@ -29,12 +29,12 @@ You are the **manager** (user's skill `the-manager`): decide, write specs/phases
 
 ## Key decisions (don't re-litigate without new facts)
 - Attendance only. Out: grades, timetable, parent accounts/online leave, SMS/Zalo sending, seat map (removed in 2.0), cloud school dashboard, direct SMAS/vnEdu import (they only accept their own templates; we offer "Sao chép cột Nghỉ P/K").
-- Sync: per-mark rows, LWW by HLC, server `seq` cursor, outbox. Roles owner/class/group/student, 8-char Crockford invite codes (hashed server-side).
+- Sync: per-mark rows, LWW by HLC, server `seq` cursor, outbox. Roles owner/class (2.1 removed group/student), 8-char Crockford invite codes (hashed server-side).
 - **Privacy (v2.md §3):** names, reasons, notes are end-to-end encrypted (class key wrapped per invite/recovery code, PBKDF2). Reason: Luật BVDLCN 91/2025 + NĐ 356/2025 (health = sensitive), D1 is abroad. Never send personal fields in plaintext. Recovery code also wraps the key — losing it + all devices = data unreadable.
 - Excel: own OOXML writer on fflate (no exceljs). Three templates: M1 tháng, M2 học kỳ/cả năm, M3 tuần with hidden `_ea_meta` (used by "Gộp sổ kiểm diện" on desktop). Header uses free-text "Đơn vị chủ quản" (no hard-coded Phòng GD&ĐT). Never cite Thông tư 32/2020 (replaced by TT 15/2026); TT 22/2021 (amended by TT 89/2026) 45-buổi rule still used.
 - Students: `enrolledAt`/`archivedAt` so transferred students stay in past months. Semesters: `sem2Start` 01-18, `yearEnd` 05-31 (editable). Holiday sessions excluded from counts.
 - Desktop ≥960 px: left menu; Sổ chuyên cần grid is view-only until "Chỉnh sửa sổ" (P/K/T/Delete keys). Electron default window 1180×760.
-- Free-plan capacity (measured, `worker/test/quota.test.ts`): binding limit = D1 rows written 100k/day → roughly 1,350 classes/day tap mode, ~660 group mode, ~200 scan mode. Quota resets 07:00 VN. Scan-session compaction deliberately NOT shipped (see INBOX).
+- Free-plan capacity (measured, `worker/test/quota.test.ts`): binding limit = D1 rows written 100k/day → roughly 1,350 classes/day (only tap mode since 2.1). Quota resets 07:00 VN. Scan mode is gone, so scan-session compaction no longer applies.
 
 ## Gotchas already hit (avoid repeating)
 - Android stuck on native splash → must call `SplashScreen.hide()` (`src/platform/nativeSplash.ts`).
@@ -49,4 +49,4 @@ You are the **manager** (user's skill `the-manager`): decide, write specs/phases
 Secrets in GitHub: Android keystore (4), Cloudflare token + account id. `.jks` never in repo. Guides: `docs/SETUP.md`, real-device checks: `docs/TESTING.md`.
 
 ## Next
-2.1 simplify in progress: P26–P29 (spec docs/spec/v2.1-simplify.md). Then wait for bugs/wishes.
+2.1 simplify done (P26–P29, spec docs/spec/v2.1-simplify.md: scan, student cards, tổ trưởng/group mode removed). Wait for bugs/wishes.

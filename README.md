@@ -1,6 +1,6 @@
 # EduAttend
 
-Điểm danh lớp học cho trường Việt Nam: mặc định cả lớp có mặt, chạm vào bạn vắng hoặc đi trễ, chốt buổi trong vài giây. Chạy được khi mất mạng, nhiều người (giáo viên, lớp trưởng, tổ trưởng) cùng chấm một lớp, thẻ QR cho học sinh, xuất sổ chuyên cần Excel theo tháng.
+Điểm danh lớp học cho trường Việt Nam: mặc định cả lớp có mặt, chạm vào bạn vắng hoặc đi trễ, chốt buổi trong vài giây. Chạy được khi mất mạng, nhiều người (giáo viên, lớp trưởng) cùng chấm một lớp, xuất sổ chuyên cần Excel theo tháng.
 
 ## Tải về
 - Android: [EduAttend.apk](https://github.com/harieedawwn/EduAttend/releases/latest/download/EduAttend.apk)

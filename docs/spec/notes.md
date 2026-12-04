@@ -11,7 +11,6 @@ Findings from fact-checking the original plan (a chat with Gemini + an architect
 - **Capgo `@capgo/capacitor-updater`** (MPL-2.0) supports Capacitor 8 and a self-hosted **manual mode**: `notifyAppReady()` at boot (auto-rollback if a bundle fails to boot), `download({url, version, checksum})`, `next({id})` applies on next background/kill. No Capgo account needed.
 - **Capacitor 8**: JDK 21, AGP 8.13, Gradle 8.14.3, compile/targetSdk 36, minSdk 24, Node 22+.
 - **Be Vietnam Pro**: Vietnamese-designed, full diacritics; ship it locally with `@fontsource/be-vietnam-pro` (latin + vietnamese subsets, 400/500/600/700) so it works offline.
-- **barcode-detector** (Sec-ant) + **zxing-wasm**: by default the `.wasm` is fetched from jsDelivr at runtime. For offline, import the wasm with Vite `?url` and pass `locateFile` via `prepareZXingModule`. Native `BarcodeDetector` exists on Android (incl. WebView, needs Play Services); use it when present, wasm otherwise.
 - **Crockford Base32** invite codes: no I, L, O, U; 6 chars = 32⁶ ≈ 1.07 billion. With 60-minute expiry and one-time use, brute force is pointless under the 100K req/day cap.
 - **GitHub repo is public** and GitHub Pages is set to "GitHub Actions" source. Public repo → unlimited Actions minutes and Releases bandwidth; electron-updater and the Android OTA can read releases/Pages without tokens.
 
@@ -24,15 +23,13 @@ Findings from fact-checking the original plan (a chat with Gemini + an architect
 | Workers KV cache for rosters | D1 only, incremental pulls by cursor | KV free = 1K writes/day and up to 60 s stale; D1 reads are far under quota |
 | 1 JSON row per session, `json_set` + version lock | one row per *non-default* student mark, upsert with `WHERE excluded.hlc > marks.hlc` | atomic in one statement, no lost writes when 6 people mark at once, still tiny write counts |
 | HLC time as the pull cursor | server-assigned `seq` counter | a phone offline for a day writes old HLCs; a client-time cursor would never deliver them |
-| `capacitor-secure-storage` for the student key | non-extractable WebCrypto `CryptoKey` stored in IndexedDB | same protection (key can't be exported), zero native plugins, works on web too |
-| Student QR only on phones | phone QR (rotating, signed) **plus** printed QR cards | Hà Nội, Hải Phòng and TP.HCM restrict or collect phones at school; Nghị quyết 353/NQ-CP (11/2026) asks Bộ GD-ĐT for a phone-management scheme |
 | Android + Windows only | + web app on GitHub Pages | iPhone users (many students) can't install an APK |
 | Ed25519 | ECDSA P-256 | supported by every WebView we target; Ed25519 in WebCrypto is newer |
 | `REQUEST_INSTALL_PACKAGES` in-app APK installer | open the stable release link in the browser | the permission is banned for Play builds and blocked by Android 16 Advanced Protection |
 | Sound: none specified | synthesised wooden sounds (src/sound/wood.ts) | no files, offline, ~0 KB |
 
 ## Gotchas to remember
-- `window.print`, `<a download>` and `prompt()` don't work in Android WebView: save files through `@capacitor/filesystem` + `@capacitor/share`; print cards as PNG pages.
+- `window.print`, `<a download>` and `prompt()` don't work in Android WebView: save files through `@capacitor/filesystem` + `@capacitor/share`; (student-card printing was removed in 2.1).
 - Android 12+ shows a system splash with the app icon; set its icon to a blank drawable on the brand background so the web splash can draw the mark without a flash.
 - Inline SVGs that share gradient ids break when the first copy is in a `display:none` element: make ids unique per copy (see preview `inl()`).
 - D1 Free: 50 queries per invocation → the client sends at most 40 ops per sync request and loops.
@@ -44,7 +41,6 @@ Findings from fact-checking the original plan (a chat with Gemini + an architect
 - github.com/emilkowalski/vaul (README: unmaintained)
 - osv.dev / Snyk: CVE-2026-78206..78209, CVE-2026-128348 (exceljs ≤ 4.4.0)
 - capgo.app docs (manual mode), npm @capgo/capacitor-updater (Capacitor 8 support), capacitorjs.com (8.0 update guide)
-- npm zxing-wasm / barcode-detector READMEs; developer.chrome.com shape-detection (Android WebView support)
 - luatvietnam.vn, thuvienphapluat.vn: Thông tư 22/2021 Điều 12
 - daibieunhandan.vn (Nghị quyết 353/NQ-CP, Hà Nội/Hải Phòng/TP.HCM phone rules), baomoi.com (TP.HCM from 01/2026)
 - code.claude.com/docs/en/cloud-environments (setup scripts, caching, SessionStart hooks, pre-installed Chrome/JDK 21)
@@ -62,7 +58,6 @@ Findings from fact-checking the original plan (a chat with Gemini + an architect
 | Mode | Before | After (no `seen_ops`) | Limit asserted |
 |---|---|---|---|
 | tap | 74 | 46 | ≤ 50 |
-| group | 150 | 94 | ≤ 100 |
-| scan | 484 | 300 | ≤ 330 |
+(group and scan rows removed in 2.1 with those modes)
 
-`seen_ops` cost 2 rows per op (table + its index) and was redundant: marks, sessions, groupsDone, students and class updates are LWW on hlc, so a replay writes nothing. Scan-session compaction (delete `present` rows on close) was measured and **not shipped**: it adds ~84 row writes per scan day (300 → 384) to save storage (~4–5 MB per class per year). See docs/INBOX.md for the decision.
+`seen_ops` cost 2 rows per op (table + its index) and was redundant: marks, sessions, students and class updates are LWW on hlc, so a replay writes nothing. Scan-session compaction (delete `present` rows on close) was measured and **not shipped**: it adds ~84 row writes per scan day (300 → 384) to save storage (~4–5 MB per class per year). See docs/INBOX.md for the decision.
