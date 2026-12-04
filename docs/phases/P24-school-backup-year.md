@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T08:18Z
 Needs: P22, P23
 Touches: src/features/school/**, src/features/settings/**, src/db/backup.ts, src/db/actions.ts, src/constants/vi.ts
 Model: Sonnet 5.5 · medium — local file features with clear formats
