@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.1
+- Đổi tên bảng màu: Xanh dương, Đỏ, Trắng
+
 ## 2.0.0
 - Điểm danh theo danh sách: STT, họ tên đầy đủ, trạng thái bằng chữ ("Nghỉ P", "Nghỉ K", "Trễ 07:18"); sắp theo STT, tên A→Z hoặc tổ; tìm tên không cần gõ dấu; bỏ sơ đồ chỗ ngồi
 - Giao diện gọn, nghiêm túc hơn; công tắc "Chữ lớn" ở Cài đặt → Giao diện
