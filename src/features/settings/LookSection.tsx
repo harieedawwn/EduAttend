@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { vi } from '../../constants/vi';
 import { PALETTES, usePrefs, type Palette, type ThemePref } from '../../app/prefs';
 import { withReveal } from '../../app/themeSwitch';
-import { Segmented } from '../../ui';
+import { Segmented, Switch } from '../../ui';
 import { sound } from '../../sound/sound';
 
 const watchTheme = (cb: () => void) => {
@@ -13,7 +13,7 @@ const watchTheme = (cb: () => void) => {
 
 /** Settings → Màu giao diện: three palettes (each previewed in its own tokens) + Sáng/Tối/Theo máy. */
 export function LookSection() {
-  const { theme, palette, set } = usePrefs();
+  const { theme, palette, big, set } = usePrefs();
   const resolved = useSyncExternalStore(watchTheme, () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'));
   const themes = (['light', 'dark', 'system'] as ThemePref[]).map((v) => ({ value: v, label: vi.settings.themes[v] }));
   const pick = (p: Palette) => {
@@ -37,6 +37,7 @@ export function LookSection() {
       <div className="look-mode">
         <Segmented label={vi.settings.themeMode} value={theme} options={themes} onChange={(v) => withReveal(() => void set({ theme: v }))} />
       </div>
+      <div className="row"><span className="row-t">{vi.settings.bigText}</span><Switch label={vi.settings.bigText} checked={big} onChange={(v) => void set({ big: v })} /></div>
     </>
   );
 }

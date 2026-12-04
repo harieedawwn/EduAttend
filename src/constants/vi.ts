@@ -340,6 +340,7 @@ export const vi = {
     vibrate: 'Rung khi chạm',
     theme: 'Màu giao diện',
     themeMode: 'Sáng hay tối',
+    bigText: 'Chữ lớn',
     themes: { system: 'Theo máy', light: 'Sáng', dark: 'Tối' },
     palettes: { muc: 'Mực xanh', son: 'Dấu son', trang: 'Trắng tinh' },
     level: 'Cấp học',

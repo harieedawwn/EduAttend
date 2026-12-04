@@ -5,9 +5,9 @@
    Colours in OKLCH; neutrals tinted toward the ink hue. No colour, radius or duration outside this file. */
 :root{
   --font:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --fs-xs:12px;--fs-sm:13.5px;--fs-md:16px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:28px;--fs-3xl:34px;--lh-tight:1.2;--lh-body:1.55;
+  --fs-xs:.75rem;--fs-sm:.84375rem;--fs-md:1rem;--fs-lg:1.125rem;--fs-xl:1.375rem;--fs-2xl:1.75rem;--fs-3xl:2.125rem;--lh-tight:1.2;--lh-body:1.55;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
-  --r-xs:8px;--r-sm:10px;--r-md:14px;--r-lg:20px;--r-sheet:24px;
+  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:10px;--r-sheet:12px;
   --ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--ease-move:cubic-bezier(.77,0,.175,1);--ease-spring:cubic-bezier(.34,1.36,.64,1);
   --d-press:120ms;--d-fast:180ms;--d-sheet:320ms;--d-page:260ms;--d-reveal:480ms;--tap:44px;
   /* icon colours, fixed */
@@ -18,7 +18,7 @@
   color-scheme:light;
   --bg:oklch(.975 .007 85);--surface:oklch(.997 .003 85);--surface-2:oklch(.948 .009 85);
   --ink:oklch(.24 .035 265);--ink-2:oklch(.47 .03 265);--line:oklch(.24 .035 265/.11);--scrim:oklch(.2 .03 265/.36);
-  --shadow:0 1px 2px oklch(.2 .03 265/.07),0 8px 20px -8px oklch(.2 .03 265/.16);
+  --shadow:0 1px 2px oklch(.2 .03 265/.08),0 4px 12px -6px oklch(.2 .03 265/.10);
   --brand:oklch(.49 .2 264);--brand-press:oklch(.43 .19 264);--on-brand:#fff;--focus:oklch(.55 .2 264);
   --accent:oklch(.63 .2 33);--accent-soft:oklch(.95 .03 33);
   --desk:oklch(.955 .012 264);--seat:var(--surface);
@@ -44,7 +44,7 @@
   color-scheme:light;
   --bg:oklch(.975 .008 70);--surface:oklch(.997 .003 70);--surface-2:oklch(.948 .01 70);
   --ink:oklch(.25 .03 30);--ink-2:oklch(.48 .025 30);--line:oklch(.25 .03 30/.11);--scrim:oklch(.2 .03 30/.36);
-  --shadow:0 1px 2px oklch(.2 .03 30/.07),0 8px 20px -8px oklch(.2 .03 30/.16);
+  --shadow:0 1px 2px oklch(.2 .03 30/.08),0 4px 12px -6px oklch(.2 .03 30/.10);
   --brand:oklch(.56 .2 31);--brand-press:oklch(.5 .19 31);--on-brand:#fff;--focus:oklch(.49 .2 264);
   --accent:oklch(.49 .2 264);--accent-soft:oklch(.95 .03 264);
   --desk:oklch(.955 .012 50);--seat:var(--surface);
@@ -71,7 +71,7 @@
   color-scheme:light;
   --bg:oklch(.982 .003 265);--surface:#fff;--surface-2:oklch(.955 .006 265);
   --ink:oklch(.22 .025 265);--ink-2:oklch(.48 .02 265);--line:oklch(.22 .025 265/.1);--scrim:oklch(.2 .02 265/.36);
-  --shadow:0 1px 2px oklch(.2 .02 265/.06),0 6px 16px -6px oklch(.2 .02 265/.12);
+  --shadow:0 1px 2px oklch(.2 .02 265/.08),0 4px 12px -6px oklch(.2 .02 265/.10);
   --brand:oklch(.52 .21 262);--brand-press:oklch(.46 .2 262);--on-brand:#fff;--focus:oklch(.55 .21 262);
   --accent:oklch(.63 .2 33);--accent-soft:oklch(.95 .03 33);
   --desk:oklch(.965 .006 265);--seat:#fff;
@@ -95,4 +95,6 @@
 /* toast: ink chip; its action takes the brand hue, lifted (light) or deepened (dark) to read on it */
 :root{--toast-action:color-mix(in oklch,var(--brand) 45%,white)}
 [data-theme="dark"]{--toast-action:color-mix(in oklch,var(--brand) 62%,black)}
+/* "Chữ lớn": root font size ×1.15 (all --fs-* are rem) */
+html[data-big="1"]{font-size:115%}
 @media (prefers-reduced-motion:reduce){:root{--d-press:0ms;--d-fast:0ms;--d-sheet:0ms;--d-page:0ms;--d-reveal:0ms}}

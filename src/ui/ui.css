@@ -15,7 +15,7 @@ button.icon-btn:active { scale: 0.94; background: var(--surface-2); }
 @media (hover: hover) { button.icon-btn:hover { background: var(--surface-2); } }
 
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s1); padding: var(--s1); background: var(--surface-2); border-radius: var(--r-md); }
-.seg-item { min-height: 40px; padding: 0 var(--s2); border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2); display: flex; align-items: center; justify-content: center; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; }
+.seg-item { min-height: 40px; padding: 0 var(--s2); border-radius: var(--r-xs); font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2); display: flex; align-items: center; justify-content: center; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; }
 .seg-item[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 
 .scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--d-sheet) ease; z-index: 50; }
@@ -65,7 +65,7 @@ button.icon-btn:active { scale: 0.94; background: var(--surface-2); }
 [data-theme="dark"] .dots i.on { background: var(--brand); opacity: 1; }
 .ob-title { font-size: var(--fs-2xl); line-height: var(--lh-tight); font-weight: 700; letter-spacing: -0.02em; margin: 0; }
 .ob-cards { display: grid; gap: var(--s3); }
-.ob-card { display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s3) var(--s4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); font-size: var(--fs-lg); font-weight: 600; text-align: left; transition: scale var(--d-press) var(--ease-out); }
+.ob-card { display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s3) var(--s4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-lg); font-weight: 600; text-align: left; transition: scale var(--d-press) var(--ease-out); }
 [data-theme="dark"] .ob-card { border: 1px solid var(--line); }
 .ob-card:active { scale: 0.98; }
 

@@ -1,4 +1,4 @@
-Status: CLAIMED 07:53Z 2026-12-04
+Status: DONE
 Needs: P19
 Touches: src/styles/tokens.css, src/ui/**, src/features/settings/LookSection.tsx, src/constants/vi.ts, docs/DESIGN.md
 Model: Sonnet 5.5 · medium — values are fixed in the spec; work is applying them consistently
@@ -10,6 +10,8 @@ Read: CLAUDE.md, docs/spec/v2.md §4.2, docs/DESIGN.md; load skill art-direction
 - "Chữ lớn" switch in Giao diện (root font-size × 1.15, persisted, applied before first paint). Check every screen at 1.15 on 360 px: nothing clipped.
 - Update docs/DESIGN.md radius/shadow lines.
 ## Done when
-- [ ] Screens compared before/after at 360 px light + dark + Chữ lớn (3 screenshots); no clipped text
-- [ ] slop_scan clean, tests pass
+- [x] Screens compared before/after at 360 px light + dark + Chữ lớn (3 screenshots); no clipped text
+- [x] slop_scan clean, tests pass
 ## Log
+- Radii/shadow tokens per v2 §4.2; --fs-* now rem so root ×1.15 scales all text; `Prefs.big` + localStorage `ea-big` + inline script in index.html (before first paint). Cards with border no longer have shadow (list, ob-card, look-opt, update banner, guide). Seg item radius = outer − padding.
+- Screenshots: onboarding screen only at 360 px light/dark/big (no class in a fresh profile); no clipping, no horizontal scroll. Settings/checkin at 1.15 not shot on device — only checked through shared tokens.

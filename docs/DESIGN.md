@@ -38,11 +38,11 @@ Be Vietnam Pro (local via @fontsource, latin + vietnamese subsets, 400/500/600/7
 ## Components (build these once in `src/ui/`, reuse everywhere)
 | Component | Spec |
 |---|---|
-| `Button` | variants `primary` (brand), `secondary` (surface-2), `ghost` (ink-2); min-height 44 (footer 52); radius 14; press `scale(.97)` 120 ms; label = what happens |
-| `Segmented` | track surface-2 radius 14, 4 px padding; selected = surface + shadow; 40 px tall |
-| `Sheet` | bottom sheet, radius 24 top, slides with `--ease-drawer` 320 ms, scrim fades; drag the handle/header down to close (distance > 90 px or velocity > 0.6 px/ms), rubber-band upward ×0.2; Esc and scrim close; focus first action on open, return focus on close; `role=dialog aria-modal` |
+| `Button` | variants `primary` (brand), `secondary` (surface-2), `ghost` (ink-2); min-height 44 (footer 52); radius 8 (`--r-md`); press `scale(.97)` 120 ms; label = what happens |
+| `Segmented` | track surface-2 radius 8, 4 px padding, items radius 4 (outer − padding); selected = surface + shadow; 40 px tall |
+| `Sheet` | bottom sheet, radius 12 top (`--r-sheet`), slides with `--ease-drawer` 320 ms, scrim fades; drag the handle/header down to close (distance > 90 px or velocity > 0.6 px/ms), rubber-band upward ×0.2; Esc and scrim close; focus first action on open, return focus on close; `role=dialog aria-modal` |
 | `Toast` | one at a time, ink background, 52 px, above the footer (≥ 900 px: centred in the left pane); 3.5 s; optional action (`Hoàn tác`) in `--toast-action`; slides 12 px + fade |
-| `SeatMap` | "Bảng" bar (surface-2, 30 px, 62 % width) above; desk grid columns = dãy with 8 px gaps (12 px between rows); desk card padding 4, radius 14, `--desk`; seats 46 px min, radius 10, surface; < 520 px wide → seats stack in the desk; name 13 px 2-line clamp; marked → name 1 line + status line 11 px (`Trễ 07:18`, `Nghỉ P`, `Nghỉ K`) and state colours; new mark plays `pop` (scale .92 → 1, 260 ms) |
+| `SeatMap` | "Bảng" bar (surface-2, 30 px, 62 % width) above; desk grid columns = dãy with 8 px gaps (12 px between rows); desk card padding 4, radius 8, `--desk`; seats 46 px min, radius 6, surface; < 520 px wide → seats stack in the desk; name 13 px 2-line clamp; marked → name 1 line + status line 11 px (`Trễ 07:18`, `Nghỉ P`, `Nghỉ K`) and state colours; new mark plays `pop` (scale .92 → 1, 260 ms) |
 | `GroupList` | per tổ: header `Tổ 2` + `9/10` right (ink-2, 13.5 semibold); rows 52 px, full name, status chip right (pill, the only pills besides reason chips) |
 | `MarkSheet` | exactly as the preview: name, `Tổ 2, bàn 3`, current chip; `Lý do` chips; `Đi trễ lúc 07:18` → [Có phép][Không phép] (amber); `Nghỉ học` → [Có phép] (blue) [Không phép] (red); [Có mặt] full width when marked; buttons 54 px |
 | `Count` | `42/45` with `/45` smaller in ink-2; change animates translateY 6 px + fade 220 ms |
@@ -87,3 +87,9 @@ All text in `src/constants/vi.ts`. Plain standard Vietnamese, sentence case, no 
 
 ## Bans (scan with `python3 tools/slop_scan.py src`)
 Purple/blue gradients, glass/backdrop blur, glows, eyebrow labels, pill badges over headings, emoji icons, three equal feature cards, cards inside cards, scroll-reveal animations, `transition: all`, `100vh`, `outline: none` without a focus ring, hint boxes ("Mẹo:"), filler words (thông minh, tối ưu, liền mạch, trải nghiệm tuyệt vời), made-up stats. The only gradient is the icon's own (blue → purple neck → red drop) on the icon/splash.
+
+
+## Radius, elevation, text size (v2, P20)
+- Radii: `--r-xs 4 · --r-sm 6 · --r-md 8 · --r-lg 10 · --r-sheet 12`; nested radius = outer − padding. Pills only for small status chips.
+- One elevation: `--shadow` = `0 1px 2px` + `0 4px 12px -6px` at ≤ .10 alpha. A surface that has a 1 px `--line` border has no shadow.
+- Font sizes are rem; `html[data-big="1"]` (Settings → Giao diện → Chữ lớn) scales the root ×1.15, applied before first paint from localStorage `ea-big`.

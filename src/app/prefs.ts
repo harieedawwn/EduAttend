@@ -9,8 +9,10 @@ import { syncChrome } from './chrome';
 export type ThemePref = 'system' | 'light' | 'dark';
 export type Palette = 'muc' | 'son' | 'trang';
 export const PALETTES: Palette[] = ['muc', 'son', 'trang'];
-export interface Prefs { sound: boolean; vibrate: boolean; theme: ThemePref; palette: Palette }
-export const DEFAULT_PREFS: Prefs = { sound: true, vibrate: true, theme: 'system', palette: 'son' };
+export interface Prefs { sound: boolean; vibrate: boolean; theme: ThemePref; palette: Palette; big: boolean }
+export const DEFAULT_PREFS: Prefs = { sound: true, vibrate: true, theme: 'system', palette: 'son', big: false };
+/** Mirrored to localStorage so index.html can apply it before first paint (prefs themselves live in IndexedDB). */
+export const BIG_KEY = 'ea-big';
 
 interface Store extends Prefs { loaded: boolean; load: () => Promise<void>; set: (p: Partial<Prefs>) => Promise<void> }
 
@@ -18,6 +20,8 @@ function apply(p: Prefs) {
   sound.setMuted(!p.sound);
   setHapticsEnabled(p.vibrate);
   applyLook(p.theme, p.palette);
+  document.documentElement.dataset.big = p.big ? '1' : '0';
+  try { localStorage.setItem(BIG_KEY, p.big ? '1' : '0'); } catch { /* private mode: first paint falls back to normal size */ }
 }
 
 export const usePrefs = create<Store>((set, get) => ({
@@ -29,8 +33,8 @@ export const usePrefs = create<Store>((set, get) => ({
     apply(p);
   },
   async set(patch) {
-    const { sound: s, vibrate, theme, palette } = { ...get(), ...patch };
-    const p = { sound: s, vibrate, theme, palette };
+    const { sound: s, vibrate, theme, palette, big } = { ...get(), ...patch };
+    const p = { sound: s, vibrate, theme, palette, big };
     set(p);
     apply(p);
     await setMeta('prefs', p);

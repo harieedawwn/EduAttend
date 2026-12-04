@@ -43,7 +43,7 @@ svg.lucide { flex: none; }
 .top h1 { font-size: var(--fs-2xl); line-height: var(--lh-tight); font-weight: 700; letter-spacing: -0.02em; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .top .grow { flex: 1; min-width: 0; }
 .h2 { font-size: var(--fs-xl); line-height: var(--lh-tight); font-weight: 700; letter-spacing: -0.01em; margin: var(--s6) 0 var(--s3); }
-.list { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+.list { background: var(--surface); border-radius: var(--r-lg); border: 1px solid var(--line); overflow: hidden; }
 [data-theme="dark"] .list { border: 1px solid var(--line); }
 .row { display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: var(--s2) var(--s4); }
 .row + .row { border-top: 1px solid var(--line); }
