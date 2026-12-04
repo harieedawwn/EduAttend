@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T16:29:30Z
 Needs: P26
 Touches: src/**, e2e/**
 Model: Sonnet 5.5 · medium — same kind of deletion as P26, spec is exact
