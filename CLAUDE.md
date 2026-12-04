@@ -1,6 +1,6 @@
 # EduAttend
 
-Attendance app for Vietnamese schools: default-present seat map, 1–2 taps per exception, works offline, syncs between teacher / lớp trưởng / tổ trưởng, student QR cards, monthly Excel register. Ships as web (GitHub Pages), Android APK (Capacitor 8) and Windows EXE (Electron) from one Vite + React + TS build. API: Cloudflare Worker + D1 (optional — without it the app is a local notebook). Target: v1.0.0.
+Attendance app for Vietnamese schools: default-present class list, 1–2 taps per exception, works offline, syncs between teacher / lớp trưởng / tổ trưởng, student QR cards, monthly Excel register. Ships as web (GitHub Pages), Android APK (Capacitor 8) and Windows EXE (Electron) from one Vite + React + TS build. API: Cloudflare Worker + D1 (optional — without it the app is a local notebook). Target: v2.0.0 (spec: docs/spec/v2.md wins over older specs).
 
 ## Commands
 - `npm ci --no-audit --no-fund` · `npm run dev` · `npm run build` · `npm run typecheck` · `npm test -- --run --reporter=dot`
@@ -27,6 +27,7 @@ Attendance app for Vietnamese schools: default-present seat map, 1–2 taps per 
 - Test with real messy data: 45 students, long names with full diacritics ("Nguyễn Phạm Hoàng Bảo Ngọc"), duplicates, a 360 px wide screen, dark theme, airplane mode.
 - Never hand-draw artwork (icons, illustrations, mascots, cursors) in code: use the user's assets in `assets/`, lucide icons, or real UI. The user has rejected AI-drawn art repeatedly.
 - Secrets never in the repo. The web build must work with `VITE_API_BASE` empty.
+- Personal fields (names, reasons, notes) leave the device only encrypted (docs/spec/v2.md §3). Never cite Thông tư 32/2020 (replaced by TT 15/2026).
 
 ## Workflow
 Phases live in `docs/phases/P*.md` (status, scope, done-when). Bugs and wishes from the user: `docs/INBOX.md`. Commit messages: `[deploy]` deploys web + Worker; `[release]` also builds APK/EXE and publishes a GitHub Release. Bump `package.json` version and `CHANGELOG.md` before `[release]`.

@@ -1,0 +1,322 @@
+EDUATTEND — KẾ HOẠCH 2.0 (BẢN NHÁP ĐỂ GÓP Ý)
+Người viết: Claude (vai trò quản lý dự án). Ngày: 04/12/2026.
+Gửi kèm cho: Gemini, để phản biện, bổ sung và hoàn thiện.
+
+====================================================================
+0. LỜI NHẮN CHO GEMINI
+====================================================================
+Chào Gemini. Đây là kế hoạch nâng cấp app điểm danh EduAttend do Claude soạn. Mình (người làm app)
+muốn bạn:
+  1. Đọc phần 1 (yêu cầu gốc) trước, vì đó là điều người dùng thực sự muốn.
+  2. Phản biện thẳng: chỗ nào sai, thừa, thiếu, hoặc có cách đơn giản/hay hơn thì nói rõ và giải thích.
+  3. Nghiên cứu thêm các mục đánh dấu [CẦN GEMINI KIỂM TRA] (mẫu biểu chính thức, phần mềm trường học,
+     luật dữ liệu cá nhân…), vì Claude không truy cập được hết.
+  4. Trả lời các câu hỏi mở ở phần 9.
+  5. Cuối cùng viết lại một bản kế hoạch hoàn chỉnh, để Claude dùng tiếp, và ghi rõ chỗ nào bạn
+     đồng ý với Claude, chỗ nào bạn đổi và vì sao.
+Đừng chỉ khen. Cái cần nhất là góp ý giúp app không trở thành thứ người lớn mở ra rồi nói
+"phức tạp quá, khó dùng quá, chẳng có ý nghĩa gì".
+
+====================================================================
+1. YÊU CẦU GỐC CỦA NGƯỜI DÙNG (nhắc lại đầy đủ, không tóm lược mất ý)
+====================================================================
+Góp ý người dùng nhận được từ thầy cô dùng thử, và mong muốn của chính người làm app:
+
+1.1. Sơ đồ chỗ ngồi (sơ đồ bàn) phức tạp quá → BỎ. Chỉ giữ kiểu xem "Theo tổ", và THÊM một kiểu xem
+     "Danh sách học sinh": xem được STT, đổi được cách sắp xếp (theo STT, theo ABC tên…).
+1.2. Giao diện: vẫn bo góc nhưng VUÔNG HƠN, nhìn TRƯỞNG THÀNH hơn (bớt kiểu app trẻ con, bóng bẩy).
+1.3. Bản máy tính chủ yếu cho THẦY CÔ dùng → làm theo hướng QUẢN LÝ: xem, sửa, tổng hợp, XUẤT EXCEL
+     tiện hơn. Kiểm tra lại Excel đã đàng hoàng, chỉn chu, hợp với người lớn chưa.
+1.4. Người dùng có đủ kiểu: từ giáo viên lớn tuổi đến giáo viên trẻ. Phải nghiên cứu cách các phần mềm
+     của trường (SMAS, vnEdu…) và phần mềm giáo dục hoạt động, để app dùng được cho tất cả. Tuyệt đối
+     không để người lớn thấy "ứng dụng này phức tạp quá, khó dùng quá, chả có ý nghĩa gì". App phải
+     TIỆN ÍCH thật sự.
+1.5. Có góp ý: bản máy tính nên có phần cho NHÀ TRƯỜNG / QUẢN LÝ (cấp trường). Người làm app chưa nghĩ
+     ra nên làm thế nào vì nó ở tầm cao. Nhờ suy nghĩ kỹ và đề xuất.
+1.6. Chưa làm gì vội. Lên kế hoạch trước, gửi cho Gemini tham khảo, hoàn thiện, và nhờ Gemini góp ý
+     ngược lại cho Claude.
+
+Những điều người dùng đã chốt từ trước (giữ nguyên):
+  - Icon và animation mở app do người dùng thiết kế, đã duyệt, không đổi.
+  - Bảng màu "Dấu son" (đỏ son làm màu chính, xanh mực cho chọn/focus), bản tối dịu (than chì ấm),
+    không đỏ trên nền đen.
+  - Âm thanh kiểu thẻ giấy đặt lên bàn gỗ, không phải tiếng trống gỗ.
+  - Không để AI tự vẽ hình minh hoạ, icon, linh vật. Chỉ dùng tài sản của người dùng, bộ icon Lucide,
+    hoặc chính giao diện thật.
+  - Chi phí 0đ: Cloudflare Free, GitHub Pages, GitHub Actions.
+
+====================================================================
+2. HIỆN TRẠNG (bản 1.1.0, đã phát hành)
+====================================================================
+- Nền tảng: web (GitHub Pages), Android APK (Capacitor 8), Windows EXE (Electron), cùng một mã React +
+  TypeScript. Máy chủ: Cloudflare Worker + D1 (không bắt buộc; không có máy chủ thì app là sổ trên 1 máy).
+- Đã có: mặc định cả lớp có mặt, chạm em vắng/trễ → chọn có phép/không phép (1–2 chạm), hoàn tác,
+  chốt buổi, sao chép báo cáo dán Zalo, chạy khi mất mạng rồi tự gửi, phân quyền giáo viên / lớp trưởng /
+  tổ trưởng bằng mã mời, thẻ QR học sinh (điện thoại hoặc thẻ in), xuất Excel tháng, cảnh báo nghỉ gần
+  45 buổi (Thông tư 22/2021), 3 bảng màu, hướng dẫn nhanh có con trỏ, tự cập nhật.
+- Kiểu xem hiện có: Sơ đồ bàn, Theo tổ. Bản máy tính: 2 cột (sơ đồ + bảng tóm tắt), có phím tắt.
+- Giới hạn gói miễn phí (đã đo thật): khoảng 1.350 lớp/ngày nếu chạm nhanh, 660 nếu tổ trưởng báo cáo,
+  200 nếu quét mã. Giới hạn bị chạm đầu tiên là số dòng ghi D1 (100.000/ngày). Hạn mức đặt lại lúc
+  7h sáng giờ Việt Nam.
+
+Đánh giá file Excel hiện tại (Claude đã xuất thử và mở bằng LibreOffice):
+  Tốt: tiêu đề, khung cột cố định, lưới ngày 1–31 có thứ, ký hiệu P/K/T có màu, cột tổng là công thức
+  thật, cột "Nghỉ cả năm" có cảnh báo, sheet 2 chi tiết vắng trễ, in ngang A4.
+  Chưa tốt (người lớn và nhà trường sẽ để ý):
+  - Lớp 45 em bị tràn 3 dòng sang trang 2 (chỉ ép vừa chiều ngang, chưa ép chiều dọc).
+  - Không có phần đầu kiểu văn bản trường: tên Sở/Phòng, tên trường, lớp, năm học, học kỳ.
+  - Không có phần cuối: "…, ngày … tháng … năm …", chữ ký GVCN, xác nhận của Ban giám hiệu.
+  - Không có dòng tổng theo ngày (sĩ số có mặt từng ngày, số vắng từng ngày) và phần tổng kết lớp.
+  - Chỉ có 1 loại báo cáo (tháng). Thiếu báo cáo học kỳ/cả năm (thứ GVCN thật sự cần để ghi số buổi
+    nghỉ vào hồ sơ), báo cáo tuần, phiếu theo dõi từng học sinh (họp phụ huynh), danh sách lớp.
+  - Phông Arial, trong khi văn bản hành chính ở trường thường dùng Times New Roman.
+  - Sheet "Chi tiết" in ra 8 trang không có dòng tiêu đề lặp lại ở mỗi trang (cần kiểm tra lại).
+
+====================================================================
+3. NGHIÊN CỨU: CÁC PHẦN MỀM TRƯỜNG HỌC ĐANG LÀM GÌ
+====================================================================
+3.1. Phần mềm quản lý trường ở Việt Nam
+- SMAS (Viettel): sổ điện tử có mục "Học sinh \ Sổ điểm danh", giáo viên chọn khối, lớp, môn được phân
+  công. Có tính năng đổi STT và nút "Sắp xếp ABC": hệ thống hỏi trước rồi tự đánh lại số thứ tự.
+  → Bài học: thầy cô đã quen khái niệm "STT theo sổ" và "sắp xếp ABC". Nên dùng đúng các từ này.
+- vnEdu (VNPT): phụ huynh xem điểm danh theo tiết nghỉ có phép / không phép / bỏ tiết. Lịch có quy
+  ước màu: xanh dương đúng giờ, xanh lá đi muộn, đỏ nghỉ không phép, vàng nghỉ có phép. Có "Đơn nghỉ
+  phép" trực tuyến: phụ huynh chọn con, chọn từ ngày đến ngày, gửi.
+  → Bài học: (a) khái niệm nghỉ theo KHOẢNG NGÀY (nghỉ ốm 3 ngày) rất phổ biến; app mình chưa có cách
+  đánh dấu nghỉ nhiều ngày một lần. (b) Phụ huynh xin phép là nguồn của "có phép".
+- eNetViet: giáo viên điểm danh, duyệt đơn nghỉ trực tuyến, thống kê chuyên cần; quảng bá "không quá
+  5 giây để điểm danh cả lớp" và phụ huynh nhận thông báo ngay.
+  → Bài học: tốc độ điểm danh là điểm bán hàng; app mình đã có (mặc định có mặt).
+- K12Online (Viettel): nền tảng học trực tuyến, có điểm danh lớp học, báo cáo trực quan cho giáo viên,
+  phụ huynh theo dõi chuyên cần.
+- Cơ sở dữ liệu ngành / học bạ số: giáo viên phải nhập kết quả lên hệ thống ngành; báo chí ghi nhận
+  giáo viên lớn tuổi gặp khó khăn (thị lực giảm, phần mềm lỗi, sợ mất dữ liệu, sợ sai thao tác).
+  → Bài học: người lớn sợ "làm sai không sửa được" và "mất dữ liệu". App phải luôn cho hoàn tác,
+  luôn tự lưu, nói rõ "Đã lưu".
+- Quy định: Thông tư 32/2020 (Điều lệ trường trung học) và các công văn sau đó cho phép dùng sổ nghiệp
+  vụ điện tử thay sổ giấy. Thông tư 22/2021 Điều 12: THCS, THPT nghỉ quá 45 buổi/năm (có phép + không
+  phép, theo kế hoạch 1 buổi/ngày) thì không đủ điều kiện lên lớp.
+  [CẦN GEMINI KIỂM TRA] Hiện có quy định/mẫu "sổ theo dõi chuyên cần" hay "sổ điểm danh" chính thức nào
+  cho THCS/THPT năm học 2026–2027 không? Nhà trường có được dùng file từ app bên ngoài làm hồ sơ không,
+  hay chỉ để tham khảo rồi nhập lại vào SMAS/vnEdu/CSDL ngành?
+- Mẫu "Sổ kiểm diện học sinh hàng ngày" (dùng ở cấp trường): theo từng khối/lớp, cột tên lớp, tổng số
+  học sinh, các cột ngày trong tuần (thứ 2 → thứ 7), cộng tuần, ghi chú, cộng khối, cộng buổi.
+  → Đây gần như chính là báo cáo tuần mà Ban giám hiệu cần: nên làm báo cáo cấp trường theo đúng
+  dạng này cho quen mắt.
+
+3.2. Phần mềm nước ngoài (PowerSchool, tham khảo cách tổ chức)
+- PowerTeacher cho giáo viên chọn xem học sinh theo danh sách lớp HOẶC theo sơ đồ chỗ ngồi; có kiểu
+  điểm danh "một ngày" và "nhiều ngày" (ví dụ học sinh có giấy nghỉ 5 ngày); có đèn báo xanh khi lớp
+  đã điểm danh xong; có nút Hoàn tác khi lỡ tay. Sơ đồ chỗ ngồi là TÙY CHỌN, phải tự tạo mới có.
+  → Ủng hộ quyết định: danh sách là mặc định; sơ đồ không cần cho đa số.
+- Nhà trường (quản trị) xem được lớp nào đã điểm danh, lớp nào chưa.
+
+3.3. Người dùng lớn tuổi (Nielsen Norman Group và các nghiên cứu)
+- Thị lực, thính lực, độ khéo tay giảm theo tuổi; người lớn tuổi hay ngần ngại, dễ nản khi gặp lỗi;
+  cần thiết kế "dễ tha thứ" (cho sửa, cho hoàn tác) và KHÔNG ĐỔI CHỖ điều hướng.
+- Người lớn tuổi ngày càng dùng điện thoại giỏi hơn: đừng thiết kế theo định kiến "người già không
+  biết dùng", mà là chữ rõ, nút to, ít bước, chữ thay cho icon khó hiểu.
+
+====================================================================
+4. NGUYÊN TẮC THIẾT KẾ ("NGƯỜI LỚN ĐẾN NGƯỜI TRẺ")
+====================================================================
+N1. Việc hằng ngày trong 3 bước: mở app → thấy lớp hôm nay → chạm em vắng → xong. Mọi thứ khác
+    (báo cáo, cài đặt, quản lý) không được chen vào đường này.
+N2. Chữ thay cho icon: nút quan trọng luôn có chữ ("Chốt buổi", "Xuất Excel"), icon chỉ đi kèm.
+N3. Từ ngữ quen thuộc của ngành: sĩ số, có phép (P), không phép (K), đi muộn/trễ, STT, sổ chuyên cần,
+    GVCN, học kỳ. Không dùng từ công nghệ.
+N4. Không bao giờ mất dữ liệu, không bao giờ "lỡ tay là xong": tự lưu, có hoàn tác, mọi xoá đều hỏi lại.
+N5. Một cỡ chữ đủ to mặc định (16px trở lên) + tuỳ chọn "Chữ lớn" (khoảng 18–20px) trong Cài đặt,
+    áp dụng cho cả danh sách học sinh.
+N6. Không đổi chỗ các nút giữa các bản cập nhật (người lớn nhớ vị trí). Thêm mới thì thêm cuối.
+N7. Giấy tờ in ra phải trông như văn bản nhà trường: có đầu, có cuối, có chỗ ký, vừa trang.
+N8. Không ôm đồm: không làm điểm số, học bạ, thời khoá biểu, tin nhắn phụ huynh. Đã có SMAS/vnEdu.
+    EduAttend chỉ làm thật tốt một việc: ĐIỂM DANH và SỐ LIỆU CHUYÊN CẦN, rồi xuất ra để dùng ở nơi khác.
+
+====================================================================
+5. ĐỀ XUẤT CHO ĐIỆN THOẠI (giáo viên, ban cán sự)
+====================================================================
+5.1. Bỏ "Sơ đồ bàn" (theo yêu cầu 1.1)
+  - Xoá màn sơ đồ, chế độ "Sắp chỗ", dữ liệu ghế. Dữ liệu cũ (seat) giữ trong máy chủ nhưng không dùng,
+    để không vỡ đồng bộ. Bỏ câu hỏi "Kiểu hiển thị" khỏi màn mở đầu (bớt 1 bước).
+  - Hướng dẫn nhanh: cập nhật các thẻ minh hoạ dùng danh sách thay vì sơ đồ.
+
+5.2. Hai kiểu xem, đổi bằng một nút gạt ở đầu danh sách
+  (a) "Danh sách" (MẶC ĐỊNH MỚI): mỗi dòng gồm STT, họ và tên đầy đủ, trạng thái ở bên phải
+      (chữ + màu: "Nghỉ P", "Nghỉ K", "Trễ 07:18"). Dòng cao khoảng 56px, chữ 16–17px.
+      Sắp xếp: [STT theo sổ] [Tên A→Z] [Tổ]. Lưu lựa chọn cho lần sau.
+      Lưu ý tiếng Việt: "ABC" trong trường học là xếp theo TÊN (chữ cuối), trùng tên thì xét họ đệm,
+      không phải theo họ. Ví dụ: "Trần Văn An" đứng trước "Lê Thị Bình".
+      "STT theo sổ" là thứ tự giáo viên nhập (giống sổ). Có nút "Đánh lại STT theo ABC" trong phần quản lý
+      học sinh (như SMAS: hỏi lại trước khi đổi).
+  (b) "Theo tổ": như hiện tại (tiêu đề tổ kèm số có mặt), mỗi tổ là một nhóm danh sách.
+  - Dòng tóm tắt trên cùng luôn hiện: "Có mặt 42/45 · Nghỉ P 1 · Nghỉ K 1 · Trễ 1".
+  - Bộ lọc nhanh: "Chỉ xem em vắng/trễ" (một chạm).
+  - Tìm theo tên (gõ không dấu vẫn ra).
+
+5.3. Thao tác điểm danh (giữ, chỉnh nhỏ)
+  - Chạm một dòng → bảng chọn: Đi trễ (Có phép / Không phép), Nghỉ (Có phép / Không phép), lý do.
+  - THÊM "Nghỉ nhiều ngày": chọn từ ngày đến ngày (ví dụ có giấy nghỉ ốm 3 ngày), app tự điền nghỉ có phép
+    cho các buổi đó. (Học từ vnEdu, PowerSchool.)
+  - Sau khi chốt: một chạm "Sao chép báo cáo" như hiện tại.
+
+5.4. Giao diện "trưởng thành" (theo yêu cầu 1.2)
+  - Bo góc nhỏ lại: thẻ/khung 8px, nút 8px, ô nhập 6px, bảng chọn đáy 12px (hiện tại 10–24px).
+    Viên thuốc (bo tròn hẳn) chỉ còn cho chip trạng thái nhỏ.
+  - Bớt bóng đổ, dùng viền mảnh; bớt màu nền; nhấn bằng chữ đậm thay vì khối màu.
+  - Bố cục dạng bảng/danh sách rõ hàng, rõ cột; số liệu căn phải, dùng số đều nhau (tabular).
+  - Giữ bảng màu Dấu son, giữ âm thanh, giữ animation mở app.
+  [CẦN GEMINI GÓP Ý] Có nên có chế độ "Giao diện đơn giản" cho người lớn tuổi (chữ lớn, ẩn hết nâng cao)?
+  Hay chỉ cần "Chữ lớn" là đủ?
+
+====================================================================
+6. ĐỀ XUẤT CHO BẢN MÁY TÍNH (giáo viên làm việc quản lý) — yêu cầu 1.3
+====================================================================
+Ý tưởng: điện thoại để ĐIỂM DANH TRÊN LỚP, máy tính để QUẢN LÝ SỔ. Bản máy tính (Windows EXE và web trên
+laptop) có bố cục khác hẳn: thanh menu bên trái, nội dung rộng, bảng biểu như Excel.
+
+Menu trái (chữ + icon, thứ tự cố định):
+  1. Hôm nay        — danh sách lớp đang điểm danh (như điện thoại nhưng rộng), có phím tắt.
+  2. Sổ chuyên cần  — LƯỚI THÁNG giống hệt sổ giấy/Excel: hàng = học sinh (STT, họ tên), cột = ngày.
+                      Bấm một ô để sửa (P, K, T, trống). Chọn nhiều ô kéo chuột để điền "P" cho nhiều
+                      ngày. Ô nào sửa sau khi chốt thì có dấu nhỏ và ghi ai sửa. Đây là màn chính để
+                      kiểm tra, sửa sai cuối tuần/cuối tháng.
+  3. Thống kê       — theo học sinh (tổng P, K, trễ, nghỉ cả năm, cảnh báo 45 buổi), theo tháng, theo
+                      học kỳ; danh sách "cần chú ý" (vắng không phép nhiều, trễ nhiều).
+  4. Xuất file      — một trang liệt kê các mẫu (xem mục 7), mỗi mẫu có xem trước, chọn tháng/học kỳ,
+                      bấm "Xuất Excel" hoặc "Xuất PDF để in".
+  5. Học sinh       — danh sách lớp: thêm, sửa, chuyển tổ, chuyển khỏi lớp, đánh lại STT theo ABC,
+                      nhập từ Excel/dán danh sách.
+  6. Người phụ trách — mã mời lớp trưởng, tổ trưởng; thu hồi quyền.
+  7. Cài đặt.
+
+Nhiều lớp (giáo viên bộ môn): thanh trên cùng có ô chọn lớp; "Hôm nay" hiện các lớp theo buổi.
+
+====================================================================
+7. XUẤT FILE "CHỈN CHU CHO NGƯỜI LỚN" — yêu cầu 1.3
+====================================================================
+Quy chuẩn chung cho mọi file:
+  - Phông Times New Roman (mặc định), cỡ 12–13; tuỳ chọn Arial.
+  - Phần đầu: SỞ/PHÒNG GD&ĐT …, TRƯỜNG … (in hoa, đậm), tên biểu mẫu in hoa giữa trang, Lớp, Năm học,
+    Tháng/Học kỳ, GVCN. Tên trường/Sở nhập một lần trong Cài đặt.
+  - Phần cuối: "…, ngày … tháng … năm …" (tự điền ngày xuất, có thể sửa), cột ký bên phải
+    "GIÁO VIÊN CHỦ NHIỆM (Ký, ghi rõ họ tên)", bên trái "XÁC NHẬN CỦA BAN GIÁM HIỆU" (có thể tắt).
+  - Vừa đúng 1 trang ngang A4 cho lớp đến 50 em (ép cả chiều dọc, giảm chiều cao dòng nếu cần);
+    lặp lại dòng tiêu đề khi in sang trang mới; số trang ở chân trang "Trang 1/2".
+  - Ô trống = có mặt; P, K, T (trễ). Có dòng chú thích ký hiệu.
+  - Công thức Excel thật cho các cột tổng (sửa tay thì tự tính lại). Khoá vùng tiêu đề (freeze).
+  - Song song có bản PDF (cho người không có Excel, in thẳng từ điện thoại).
+
+Các mẫu đề xuất (theo thứ tự ưu tiên):
+  M1. Sổ chuyên cần tháng (sửa từ bản hiện tại): thêm phần đầu/cuối, thêm DÒNG TỔNG THEO NGÀY
+      (có mặt / vắng P / vắng K / trễ của từng ngày), thêm khối tổng kết lớp (số buổi học trong tháng,
+      tỉ lệ chuyên cần cả lớp), vừa 1 trang.
+  M2. Tổng hợp chuyên cần học kỳ / cả năm (GVCN cần nhất): mỗi học sinh một dòng: tổng nghỉ có phép,
+      không phép, tổng, trễ, theo HK1/HK2/Cả năm, cảnh báo 45 buổi. Dùng để ghi vào hồ sơ và nhập vào
+      hệ thống của trường.
+  M3. Báo cáo tuần của lớp: theo dạng "sổ kiểm diện" (thứ 2 → thứ 7), sĩ số từng ngày, danh sách vắng.
+  M4. Phiếu theo dõi chuyên cần từng học sinh (họp phụ huynh): một trang/em, lịch các ngày nghỉ, lý do.
+  M5. Danh sách lớp (STT, họ tên, tổ) để in, dán, hoặc nhập vào chỗ khác.
+  M6. "Xuất để nhập vào SMAS / vnEdu": bảng đơn giản đúng cột mà phần mềm trường cần.
+      [CẦN GEMINI KIỂM TRA] SMAS, vnEdu, CSDL ngành có chức năng nhập số buổi nghỉ hoặc điểm danh từ
+      file Excel không? Nếu có, mẫu file (tên cột, thứ tự, định dạng) là gì? Nếu không có, giáo viên
+      thường nhập tay ở màn hình nào? Nếu làm được M6, thầy cô sẽ thấy app "đỡ việc" thay vì "thêm việc"
+      — đây có thể là tính năng quan trọng nhất cho người lớn.
+
+====================================================================
+8. CẤP NHÀ TRƯỜNG (Ban giám hiệu, giáo vụ, tổng phụ trách) — yêu cầu 1.5
+====================================================================
+Claude chia làm 3 bậc, làm từ dễ đến khó. Mỗi bậc dùng được ngay, không bắt buộc bậc sau.
+
+Bậc 1 — "Tổng hợp không cần tài khoản trường" (làm trước, rẻ, an toàn)
+  - Mỗi GVCN xuất "M3. Báo cáo tuần" hoặc một file nhỏ; giáo vụ dùng chức năng "Gộp báo cáo" trên bản
+    máy tính: kéo thả nhiều file của các lớp → ra một file tổng hợp toàn trường theo dạng sổ kiểm diện
+    (lớp, sĩ số, các ngày, cộng tuần, cộng khối, ghi chú).
+  - Không cần máy chủ, không thêm rủi ro dữ liệu. Phù hợp trường mới thử nghiệm.
+
+Bậc 2 — "Không gian trường" (khi nhiều lớp đã dùng thật)
+  - Giáo vụ/BGH tạo "Trường" trên app, nhận "mã trường". GVCN gắn lớp của mình vào trường bằng mã.
+  - Vai trò mới: "Quản lý trường" — CHỈ XEM, không sửa điểm danh của lớp.
+  - Màn hình trường (bản máy tính):
+      • Hôm nay: bảng tất cả các lớp theo khối, cột "Đã điểm danh lúc …" / "Chưa điểm danh" (đèn xanh,
+        giống PowerSchool), sĩ số có mặt/tổng, số vắng P/K, số trễ. Tổng khối, tổng trường.
+      • Tuần/tháng: sổ kiểm diện toàn trường, xuất Excel/PDF có đầu, cuối, chữ ký Hiệu trưởng.
+      • Cần chú ý: học sinh vắng không phép từ 2 buổi liền, nghỉ gần 45 buổi (THCS, THPT).
+  - Chi phí: mỗi lần mở màn hình trường là đọc dữ liệu của nhiều lớp. Phải tính quota (ước lượng: một
+    trường 40 lớp, BGH mở 10 lần/ngày, mỗi lần đọc bản tóm tắt theo ngày của 40 lớp ⇒ vài trăm đến vài
+    nghìn dòng đọc/ngày, vẫn rất nhỏ so với 5 triệu). Nên lưu sẵn một bảng "tóm tắt theo lớp theo ngày"
+    khi lớp chốt buổi, để màn hình trường không phải đọc từng học sinh.
+
+Bậc 3 — "Phòng/Sở" (CHƯA làm, chỉ để ngỏ)
+  - Tổng hợp nhiều trường. Cần thoả thuận chính thức, quy định dữ liệu, không nên tự làm.
+
+Rủi ro và điều kiện cho bậc 2:
+  - Dữ liệu học sinh là dữ liệu cá nhân của trẻ em. [CẦN GEMINI KIỂM TRA] Luật Bảo vệ dữ liệu cá nhân
+    (có hiệu lực từ 2026) và các nghị định liên quan yêu cầu gì khi nhà trường dùng một app bên ngoài
+    lưu tên học sinh và điểm danh? Có cần sự đồng ý của phụ huynh, nơi lưu trữ, thời hạn xoá không?
+  - Ai được xem gì phải rõ ràng: quản lý trường chỉ xem, không xem được mã mời/thẻ QR của học sinh.
+  - Hiện app chỉ lưu tên học sinh (không ngày sinh, không số điện thoại, không ảnh, không khuôn mặt).
+    Giữ nguyên nguyên tắc tối thiểu này.
+
+====================================================================
+9. CÂU HỎI MỞ CHO GEMINI
+====================================================================
+Q1. Bỏ hẳn sơ đồ bàn có làm mất người dùng nào không (ví dụ giáo viên bộ môn không nhớ tên học sinh,
+    nhìn chỗ ngồi để nhận ra)? Có nên giữ sơ đồ thành tuỳ chọn ẩn trên bản máy tính không?
+Q2. "Sắp xếp ABC" chuẩn ở trường Việt Nam: theo tên rồi họ đệm, hay có quy ước khác (ví dụ xếp theo
+    bảng chữ cái tiếng Việt: A Ă Â B C D Đ E Ê …)? Xử lý dấu thanh thế nào?
+Q3. Giáo viên trung học thường điểm danh theo BUỔI hay theo TIẾT? vnEdu ghi "tiết nghỉ", Thông tư 22
+    đếm "buổi". App hiện cho cả hai (Sáng/Chiều hoặc Tiết 1–10). Có nên đơn giản hoá không?
+Q4. Báo cáo nào Ban giám hiệu thật sự yêu cầu GVCN nộp (tuần? tháng? học kỳ?), và theo mẫu nào?
+Q5. Có cách nào hợp lệ để đưa số liệu từ EduAttend vào SMAS/vnEdu/CSDL ngành mà không phải gõ lại?
+Q6. Với người lớn tuổi, nên có "Chế độ đơn giản" riêng, hay một giao diện duy nhất nhưng chữ to và ít
+    lựa chọn là đủ?
+Q7. Bậc 2 (không gian trường) có đáng làm trong 2.0 không, hay chỉ làm bậc 1 rồi chờ nhu cầu thật?
+Q8. Còn tính năng nào thầy cô thật sự cần mà kế hoạch này bỏ sót (ví dụ: phụ huynh xin phép online,
+    nhắn tin báo vắng cho phụ huynh, điểm danh hoạt động ngoại khoá/chào cờ…)? Và cái nào KHÔNG nên làm
+    vì sẽ làm app phức tạp?
+
+====================================================================
+10. THỨ TỰ LÀM ĐỀ XUẤT (sau khi chốt kế hoạch với người dùng)
+====================================================================
+Giai đoạn A — "Gọn và trưởng thành" (làm trước, rủi ro thấp)
+  A1. Bỏ sơ đồ bàn; thêm kiểu xem Danh sách (STT/ABC/Tổ), lọc "chỉ em vắng", dòng tóm tắt.
+  A2. Bo góc vuông hơn, bớt bóng, chữ to hơn, tuỳ chọn "Chữ lớn"; cập nhật hướng dẫn nhanh.
+  A3. Nghỉ nhiều ngày (từ ngày → đến ngày).
+Giai đoạn B — "Bản máy tính để quản lý"
+  B1. Bố cục menu trái; Sổ chuyên cần dạng lưới tháng có sửa; Thống kê.
+  B2. Xuất file: M1 (làm lại cho chỉn chu), M2, M3, M5; bản PDF; cài đặt tên trường/Sở.
+  B3. M4 và M6 (M6 tuỳ kết quả Gemini kiểm tra mẫu SMAS/vnEdu).
+Giai đoạn C — "Nhà trường"
+  C1. Bậc 1: gộp báo cáo các lớp trên bản máy tính.
+  C2. Bậc 2: không gian trường (chỉ làm khi đã có trường dùng thật và đã rõ chuyện dữ liệu cá nhân).
+Mỗi giai đoạn kết thúc bằng một bản phát hành và một buổi thử với 2–3 thầy cô thật (ít nhất một người
+trên 50 tuổi), ghi lại chỗ họ lúng túng rồi mới làm tiếp.
+
+====================================================================
+11. NHỮNG THỨ KHÔNG LÀM (giữ app không phình to)
+====================================================================
+  - Điểm số, học bạ, hạnh kiểm, thời khoá biểu, tin nhắn, thu học phí (SMAS/vnEdu đã có).
+  - Nhận diện khuôn mặt (đã bỏ từ đầu: sai nhiều, nhạy cảm dữ liệu).
+  - Tài khoản email/mật khẩu cho giáo viên (giữ cách vào lớp bằng mã như hiện tại).
+  - Tự vẽ minh hoạ bằng AI.
+
+====================================================================
+12. NGUỒN THAM KHẢO CLAUDE ĐÃ ĐỌC
+====================================================================
+  - hoatieu.vn: Cách xếp thứ tự học sinh trong SMAS (Thay đổi STT, nút Sắp xếp ABC).
+  - THPT Hoàng Văn Thụ (Ninh Bình), tài liệu hướng dẫn SMAS: mục Học sinh \ Sổ điểm danh.
+  - cellphones.com.vn, fptshop.com.vn, luatminhkhue.vn: vnEdu điểm danh theo tiết có phép/không phép/bỏ
+    tiết, quy ước màu, đơn nghỉ phép trực tuyến.
+  - App Store eNetViet; giaoduc.net.vn (eNetViet, "không quá 5 giây để điểm danh toàn bộ lớp").
+  - hoanghamobile.com, App Store: K12Online (điểm danh, báo cáo, chuyên cần).
+  - hoatieu.vn: Mẫu sổ kiểm diện học sinh hàng ngày (cột lớp, sĩ số, thứ 2–7, cộng tuần, cộng khối).
+  - VOV: giáo viên lớn tuổi với học bạ số, phần mềm ngành (thị lực, sợ lỗi, sợ mất dữ liệu).
+  - Công văn Sở GD&ĐT về hồ sơ sổ sách theo Thông tư 32/2020 (dùng sổ nghiệp vụ điện tử).
+  - luatvietnam.vn: Thông tư 22/2021/TT-BGDĐT (điều kiện lên lớp, 45 buổi).
+  - PowerSchool / PowerTeacher (tài liệu của các sở giáo dục Mỹ, Canada): điểm danh theo danh sách hoặc
+    sơ đồ, nhiều ngày, đèn báo đã điểm danh, Hoàn tác.
+  - Nielsen Norman Group: thiết kế cho người dùng lớn tuổi.
+  - Đo thực tế trên mã nguồn EduAttend: quota Cloudflare, xuất Excel mẫu 45 học sinh.
+
+(Hết. Gemini ơi, góp ý thẳng nhé, cảm ơn.)

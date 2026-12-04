@@ -48,3 +48,12 @@ Findings from fact-checking the original plan (a chat with Gemini + an architect
 - luatvietnam.vn, thuvienphapluat.vn: Thông tư 22/2021 Điều 12
 - daibieunhandan.vn (Nghị quyết 353/NQ-CP, Hà Nội/Hải Phòng/TP.HCM phone rules), baomoi.com (TP.HCM from 01/2026)
 - code.claude.com/docs/en/cloud-environments (setup scripts, caching, SessionStart hooks, pre-installed Chrome/JDK 21)
+
+## 2.0 research (2026-12-04, Claude + Gemini review, Claude re-checked the starred items)
+- * Thông tư 15/2026/TT-BGDĐT (ban hành 24/3/2026, hiệu lực 10/5/2026) = Điều lệ chung tiểu học/THCS/THPT, thay TT 32/2020.
+- * Thông tư 89/2026/TT-BGDĐT (ban hành 16/10/2026, hiệu lực 01/12/2026) sửa TT 22/2021; học bạ số là thành phần hồ sơ đánh giá. Điều kiện ≤ 45 buổi nghỉ/năm (TT 22 Điều 12) vẫn dùng.
+- * Luật BVDLCN 91/2025/QH15 hiệu lực 01/01/2026; Nghị định 356/2025 (hiệu lực 01/01/2026) xếp "tình trạng sức khỏe" vào dữ liệu nhạy cảm; chuyển dữ liệu cá nhân sang hệ thống lưu trữ ở nước ngoài phải đánh giá tác động (Luật Điều 20.1). Cloudflare D1 không có vị trí lưu ở Việt Nam → v2.md §3 mã hóa đầu-cuối.
+- * Trẻ em ≥ 7 tuổi: cần đồng ý của trẻ và người đại diện khi xử lý nhằm công bố/tiết lộ đời sống riêng tư (Gemini nói rộng hơn mức này).
+- Gemini (not re-checked): SMAS/vnEdu chỉ nhập file mẫu do chính hệ thống xuất; vnEdu ký hiệu P/K, ps/pc/ks/kc; trường THCS trực thuộc UBND cấp xã theo mô hình 2 cấp; khung năm học 2026–2027 khai giảng 05/09, HK1 kết thúc theo tỉnh (trước 18/01/2027).
+- Sổ kiểm diện học sinh hằng ngày (mẫu phổ biến): theo khối/lớp, tổng số HS, Thứ 2–7, cộng tuần, ghi chú, cộng khối, cộng buổi → M3 và gộp trường.
+- PowerTeacher: danh sách hoặc sơ đồ (sơ đồ phải tự tạo), điểm danh nhiều ngày, đèn báo đã điểm danh, Undo.
