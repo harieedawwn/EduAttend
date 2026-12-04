@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 07:53Z 2026-12-04
 Needs: P19
 Touches: src/styles/tokens.css, src/ui/**, src/features/settings/LookSection.tsx, src/constants/vi.ts, docs/DESIGN.md
 Model: Sonnet 5.5 · medium — values are fixed in the spec; work is applying them consistently
