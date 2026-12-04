@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04 08:08 UTC
 Needs: P21
 Touches: electron/**, src/features/desktop/**, src/app/** (layout switch only), src/features/students/**, src/db/actions.ts (bulk edit); vi.ts: new `desktop` section only (runs in parallel with P23)
 Model: Opus 5.5 · medium — new interaction design (grid editing with keyboard and drag) where feel matters
