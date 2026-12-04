@@ -39,13 +39,13 @@ export async function setup(count = 45) {
   return { ...c, token: r.body.token as string, memberId: r.body.memberId as string, recoveryCode: r.body.recoveryCode as string };
 }
 
-export async function invite(classId: string, token: string, role: 'owner' | 'class' | 'group', group?: number) {
-  const r = await api('POST', `/api/classes/${classId}/invites`, { role, group, label: 'test' }, token);
+export async function invite(classId: string, token: string, role: 'owner' | 'class') {
+  const r = await api('POST', `/api/classes/${classId}/invites`, { role, label: 'test' }, token);
   return r.body.code as string;
 }
 
-export async function joinAs(classId: string, ownerToken: string, role: 'owner' | 'class' | 'group', group?: number) {
-  const code = await invite(classId, ownerToken, role, group);
+export async function joinAs(classId: string, ownerToken: string, role: 'owner' | 'class') {
+  const code = await invite(classId, ownerToken, role);
   const r = await api('POST', '/api/join', { code, name: 'Trần Văn Tổ' });
   return r;
 }

@@ -33,7 +33,7 @@ export async function updateMe(c: Ctx) {
     sets.push('name = ?'); args.push(me.enc ? b.name : (b.name as string).trim());
   }
   if (b.keyPub != null) {
-    if (!isEcPub(b.keyPub) || me.role === 'student') throw E.badRequest();
+    if (!isEcPub(b.keyPub)) throw E.badRequest();
     sets.push('key_pub = ?', 'key_wrapped = NULL'); args.push(pubJson(b.keyPub));
   }
   if (!sets.length) throw E.badRequest();
@@ -71,7 +71,7 @@ export async function myKey(db: D1Database, memberId: string) {
 
 /**
  * POST /classes/:id/encrypt/start — the owner device of a 1.1 class claims the migration with its new K.
- * Old codes cannot be re-wrapped (the device never knew them), so every unused invite/activation code and the
+ * Old codes cannot be re-wrapped (the device never knew them), so every unused invite code and the
  * old recovery code are replaced: the device shows the new recovery code. Re-running by the same member is a no-op claim.
  */
 export async function startEncrypt(c: Ctx) {

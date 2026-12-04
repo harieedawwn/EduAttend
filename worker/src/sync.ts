@@ -19,17 +19,17 @@ export async function syncRoute(c: Ctx) {
   const db = c.env.DB;
   // P18: staff of an encrypted class must hold K, or they would write plain names and read nothing.
   // The answer carries this member's wrapped copy when the owner device has made one.
-  if (me.enc && me.role !== 'student' && body.hasKey !== true) {
+  if (me.enc && body.hasKey !== true) {
     throw Object.assign(E.needKey(), { extra: { myKey: await myKey(db, me.id) } });
   }
   const rejected: { opId: string; reason: string }[] = [];
   const stmts: D1PreparedStatement[] = [];
 
   if (body.ops.length) {
-    const known = me.role === 'student' ? new Map<string, number>() : await loadKnown(db, me.classId);
+    const known = await loadKnown(db, me.classId);
     for (const raw of body.ops) {
       const opId = typeof raw?.opId === 'string' ? raw.opId : '';
-      const r = me.role === 'student' ? { reject: 'forbidden' } : buildOp(db, me, me.classId, raw, known);
+      const r = buildOp(db, me, me.classId, raw, known);
       if ('reject' in r) rejected.push({ opId, reason: r.reject });
       else stmts.push(...r.stmts);
     }

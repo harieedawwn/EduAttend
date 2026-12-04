@@ -2,13 +2,12 @@ import { authenticate, requireOwner } from './auth';
 import { bumpSeq, isConstraintError, SEQ } from './db';
 import { hashCode, isId, makeCode, newId, newToken, sha256Hex } from './crypto';
 import { clientMajor, E, readJson } from './http';
-import { clientCode, isHash, isPayload } from './keys';
+import { clientCode } from './keys';
 import { toMember } from './mapping';
 import { parseStudent, isObj, isHlc, isInt, nameOk } from './validate';
 import type { Ctx } from './types';
 
 const MAX_STUDENTS = 300;
-const VN_OFFSET_MS = 7 * 3_600_000;
 
 async function newMemberToken(): Promise<{ token: string; hash: string }> {
   const token = newToken();
@@ -53,9 +52,9 @@ export async function createClass(c: Ctx) {
       ...students.map((p) => {
         const s = ('ok' in p ? p.ok : null)!;
         return db.prepare(
-          `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, enrolled_at, archived_at, card_token, hlc, seq)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?, ${SEQ})`,
-        ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.enrolledAt, s.archivedAt, s.cardToken, s.hlc);
+          `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, enrolled_at, archived_at, hlc, seq)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?, ${SEQ})`,
+        ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.enrolledAt, s.archivedAt, s.hlc);
       }),
       insertOwner(db, memberId, classId, ownerName, hash, c.now),
       db.prepare(`INSERT INTO codes (code_hash, kind, class_id, role, created_by, wrapped) VALUES (?, 'recovery', ?, 'owner', ?, ?)`)
@@ -88,7 +87,7 @@ export async function deleteClass(c: Ctx) {
   const db = c.env.DB;
   const id = me.classId;
   await db.batch([
-    ...['marks', 'groups_done', 'sessions', 'students', 'codes', 'members'].map((t) => db.prepare(`DELETE FROM ${t} WHERE class_id = ?`).bind(id)),
+    ...['marks', 'sessions', 'students', 'codes', 'members'].map((t) => db.prepare(`DELETE FROM ${t} WHERE class_id = ?`).bind(id)),
     db.prepare('DELETE FROM classes WHERE id = ?').bind(id),
   ]);
   return { ok: true };
@@ -98,7 +97,7 @@ export async function listMembers(c: Ctx) {
   const me = await authenticate(c, c.params.id);
   requireOwner(me);
   const { results } = await c.env.DB.prepare(
-    'SELECT id, class_id, name, role, grp, student_id, created_at, last_seen_at, revoked_at FROM members WHERE class_id = ? ORDER BY created_at',
+    'SELECT id, class_id, name, role, created_at, last_seen_at, revoked_at FROM members WHERE class_id = ? ORDER BY created_at',
   ).bind(me.classId).all();
   return results.map(toMember);
 }
@@ -121,8 +120,7 @@ export async function createInvite(c: Ctx) {
   const me = await authenticate(c, c.params.id);
   requireOwner(me);
   const b = await readJson(c);
-  if (b.role !== 'owner' && b.role !== 'class' && b.role !== 'group') throw E.badRequest();
-  if (b.role === 'group' && !isInt(b.group, 1, 12)) throw E.badRequest();
+  if (b.role !== 'owner' && b.role !== 'class') throw E.badRequest();
   if (b.label != null && !(typeof b.label === 'string' && b.label.length <= 60)) throw E.badRequest();
   // P18: a 2.0 device makes the code itself and sends { hash, wrapped }; the server never sees it
   const mine = b.hash != null ? clientCode(b, me.enc) : null;
@@ -130,90 +128,7 @@ export async function createInvite(c: Ctx) {
   const made = mine ? { code: undefined, hash: mine.hash } : await makeCode(8);
   const expiresAt = c.now + 60 * 60_000;
   await c.env.DB.prepare(
-    `INSERT INTO codes (code_hash, kind, class_id, role, grp, label, expires_at, created_by, wrapped) VALUES (?, 'invite', ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(made.hash, me.classId, b.role, b.role === 'group' ? b.group : null, (b.label as string) ?? null, expiresAt, me.id, mine?.wrapped ?? null).run();
+    `INSERT INTO codes (code_hash, kind, class_id, role, label, expires_at, created_by, wrapped) VALUES (?, 'invite', ?, ?, ?, ?, ?, ?)`,
+  ).bind(made.hash, me.classId, b.role, (b.label as string) ?? null, expiresAt, me.id, mine?.wrapped ?? null).run();
   return { ...(made.code ? { code: made.code } : {}), expiresAt };
-}
-
-const ACTIVATION_TTL_MS = 14 * 86_400_000;
-
-interface ClientActivation { studentId: string; hash: string; payload: string }
-const isClientActivation = (v: unknown): v is ClientActivation => isObj(v) && isId(v.studentId) && isHash(v.hash) && isPayload(v.payload);
-
-/** Codes made on the device (hash + the student's own name encrypted by the code), or by the server for 1.x. */
-async function activationStatements(db: D1Database, me: { id: string; classId: string }, studentIds: string[], now: number, mine?: Map<string, ClientActivation>) {
-  const codes = await Promise.all(studentIds.map((sid) => (mine?.get(sid) ? { code: undefined, hash: mine.get(sid)!.hash } : makeCode(8))));
-  const expiresAt = now + ACTIVATION_TTL_MS;
-  const stmts = studentIds.flatMap((sid, i) => [
-    db.prepare("DELETE FROM codes WHERE class_id = ? AND kind = 'activation' AND student_id = ? AND used_at IS NULL").bind(me.classId, sid),
-    db.prepare(`INSERT INTO codes (code_hash, kind, class_id, role, student_id, expires_at, created_by, wrapped) VALUES (?, 'activation', ?, 'student', ?, ?, ?, ?)`)
-      .bind(codes[i].hash, me.classId, sid, expiresAt, me.id, mine?.get(sid)?.payload ?? null),
-  ]);
-  return { stmts, out: studentIds.map((studentId, i) => ({ studentId, ...(codes[i].code ? { code: codes[i].code } : {}), expiresAt })) };
-}
-
-export async function createActivation(c: Ctx) {
-  const me = await authenticate(c, c.params.id);
-  requireOwner(me);
-  const b = await readJson(c);
-  let mine: Map<string, ClientActivation> | undefined;
-  if (Array.isArray(b.codes)) {
-    if (b.codes.length > MAX_STUDENTS || !b.codes.every(isClientActivation)) throw E.badRequest();
-    mine = new Map((b.codes as ClientActivation[]).map((x) => [x.studentId, x]));
-    b.studentIds = [...mine.keys()];
-  } else if (me.enc) throw E.badRequest();
-  if (!Array.isArray(b.studentIds) || b.studentIds.length > MAX_STUDENTS || !b.studentIds.every(isId)) throw E.badRequest();
-  const db = c.env.DB;
-  const { results } = await db.prepare('SELECT id FROM students WHERE class_id = ? AND archived = 0 AND device_jkt IS NULL').bind(me.classId).all<{ id: string }>();
-  const ok = new Set(results.map((r) => r.id));
-  const ids = [...new Set<string>(b.studentIds)].filter((id) => ok.has(id));
-  if (!ids.length) return [];
-  const { stmts, out } = await activationStatements(db, me, ids, c.now, mine);
-  await db.batch(stmts);
-  return out;
-}
-
-export async function resetDevice(c: Ctx) {
-  const me = await authenticate(c, c.params.id);
-  requireOwner(me);
-  const db = c.env.DB;
-  const sid = c.params.sid;
-  if (!await db.prepare('SELECT 1 FROM students WHERE id = ? AND class_id = ?').bind(sid, me.classId).first()) throw E.notFound();
-  const b = c.req.headers.get('Content-Type')?.includes('json') ? await readJson(c) : {};
-  const one = { studentId: sid, hash: b.hash, payload: b.payload };
-  if ((b.hash != null || me.enc) && !isClientActivation(one)) throw E.badRequest();
-  const { stmts, out } = await activationStatements(db, me, [sid], c.now, b.hash != null ? new Map([[sid, one as ClientActivation]]) : undefined);
-  // Bump hlc so a client doing plain LWW still takes the cleared key.
-  const hlc = `${c.now.toString(36).padStart(9, '0')}.000.server`;
-  await db.batch([
-    bumpSeq(db),
-    db.prepare(`UPDATE students SET device_pub = NULL, device_jkt = NULL, hlc = CASE WHEN ? > hlc THEN ? ELSE hlc END, seq = ${SEQ} WHERE id = ? AND class_id = ?`)
-      .bind(hlc, hlc, sid, me.classId),
-    db.prepare(`UPDATE members SET revoked_at = ?, seq = ${SEQ} WHERE student_id = ? AND class_id = ? AND role = 'student' AND revoked_at IS NULL`)
-      .bind(c.now, sid, me.classId),
-    ...stmts,
-  ]);
-  return out[0];
-}
-
-export async function me(c: Ctx) {
-  const m = await authenticate(c);
-  if (m.role !== 'student' || !m.studentId) throw E.forbidden();
-  const db = c.env.DB;
-  const since = new Date(c.now + VN_OFFSET_MS - 30 * 86_400_000).toISOString().slice(0, 10);
-  const [cls, st, marks] = await db.batch<Record<string, unknown>>([
-    db.prepare('SELECT name FROM classes WHERE id = ?').bind(m.classId),
-    db.prepare('SELECT name FROM students WHERE id = ?').bind(m.studentId),
-    // session_id = classId(10) ':' yyyy-mm-dd ':' slot → date starts at char 12
-    db.prepare('SELECT session_id, status, time, reason FROM marks WHERE student_id = ? AND substr(session_id, 12, 10) >= ? ORDER BY session_id')
-      .bind(m.studentId, since),
-  ]);
-  return {
-    name: (st.results[0]?.name as string) ?? m.name,
-    className: (cls.results[0]?.name as string) ?? '',
-    marks: marks.results.map((r) => ({
-      sessionId: r.session_id, date: (r.session_id as string).split(':')[1], slot: (r.session_id as string).split(':')[2],
-      status: r.status, ...(r.time ? { time: r.time } : {}), ...(r.reason ? { reason: r.reason } : {}),
-    })),
-  };
 }

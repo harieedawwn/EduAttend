@@ -64,7 +64,22 @@ export async function migrate(db: D1Database): Promise<void> {
       db.prepare('DROP TABLE sessions_old'),
     ]);
   }
+  await retireRemovedRoles(db);
   await db.batch(stamp.map((s) => db.prepare(s)));
+}
+
+/**
+ * Schema 5 (2.1): scan and group-leader modes are gone. Active 'group'/'student' members are revoked (with a seq, so
+ * their apps learn it on the next sync), their unused codes deleted. members.role keeps its old CHECK (changing it
+ * needs a table rebuild); device_pub / device_jkt / card_token / grp / student_id columns stay, never read or written.
+ * Re-runnable: a crash before the version stamp repeats it harmlessly.
+ */
+async function retireRemovedRoles(db: D1Database): Promise<void> {
+  const old = await db.prepare("SELECT 1 FROM members WHERE role IN ('group', 'student') AND revoked_at IS NULL LIMIT 1").first();
+  await db.batch([
+    ...(old ? [bumpSeq(db), db.prepare(`UPDATE members SET revoked_at = ?, seq = ${SEQ} WHERE role IN ('group', 'student') AND revoked_at IS NULL`).bind(Date.now())] : []),
+    db.prepare("DELETE FROM codes WHERE used_at IS NULL AND (role IN ('group', 'student') OR kind = 'activation')"),
+  ]);
 }
 
 export function isConstraintError(e: unknown): boolean {

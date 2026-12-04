@@ -9,7 +9,7 @@ export async function authenticate(c: Ctx, classId?: string): Promise<Me> {
   const m = /^Bearer ([A-Za-z0-9_-]{20,64})$/.exec(c.req.headers.get('Authorization') ?? '');
   if (!m) throw E.unauthorized();
   const row = await c.env.DB.prepare(
-    `SELECT m.id, m.class_id, m.name, m.role, m.grp, m.student_id, m.last_seen_at, m.revoked_at, c.enc, c.migrating
+    `SELECT m.id, m.class_id, m.name, m.role, m.last_seen_at, m.revoked_at, c.enc, c.migrating
      FROM members m LEFT JOIN classes c ON c.id = m.class_id WHERE m.token_hash = ?`,
   ).bind(await sha256Hex(m[1])).first<Record<string, unknown>>();
   if (!row) throw E.unauthorized();
@@ -21,7 +21,7 @@ export async function authenticate(c: Ctx, classId?: string): Promise<Me> {
   }
   return {
     id: row.id as string, classId: row.class_id as string, name: row.name as string,
-    role: row.role as Role, group: (row.grp as number | null) ?? null, studentId: (row.student_id as string | null) ?? null,
+    role: row.role as Role,
     enc: !!row.enc, migrating: !!row.migrating,
   };
 }

@@ -21,7 +21,6 @@ export const E = {
   notFound: (m = 'Không tìm thấy.') => new HttpError(404, 'not_found', m),
   invalidCode: () => new HttpError(404, 'invalid_code', 'Mã không đúng hoặc đã hết hạn.'),
   deviceTaken: () => new HttpError(409, 'device_taken', 'Thiết bị này đã được dùng cho học sinh khác trong lớp.'),
-  alreadyActivated: () => new HttpError(409, 'already_activated', 'Học sinh này đã kích hoạt trên một thiết bị. Hãy dùng "Đổi máy".'),
   classExists: () => new HttpError(409, 'class_exists', 'Lớp này đã tồn tại trên máy chủ.'),
   // P18: classes whose personal fields are end-to-end encrypted refuse clients that cannot read them (spec v2 §3)
   upgrade: () => new HttpError(426, 'upgrade_required', 'Cập nhật ứng dụng để tiếp tục'),

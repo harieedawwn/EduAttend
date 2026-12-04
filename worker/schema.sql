@@ -95,18 +95,8 @@ CREATE TABLE IF NOT EXISTS marks (                -- only non-default marks; 'pr
 );
 CREATE INDEX IF NOT EXISTS marks_class_seq ON marks (class_id, seq);
 
-CREATE TABLE IF NOT EXISTS groups_done (
-  session_id TEXT NOT NULL,
-  grp INTEGER NOT NULL,
-  class_id TEXT NOT NULL,
-  done INTEGER NOT NULL,
-  by TEXT NOT NULL,
-  at INTEGER NOT NULL,
-  hlc TEXT NOT NULL, seq INTEGER NOT NULL,
-  PRIMARY KEY (session_id, grp)
-);
-CREATE INDEX IF NOT EXISTS groups_done_class_seq ON groups_done (class_id, seq);
+DROP TABLE IF EXISTS groups_done;                -- v5 (2.1): group-leader mode removed
 
 DROP TABLE IF EXISTS seen_ops;                    -- v2: ops are idempotent by hlc, no replay table (P16)
 
-INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '4');
+INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '5');

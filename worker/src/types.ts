@@ -8,7 +8,7 @@ export interface Ctx {
   now: number;
 }
 
-export type Role = 'owner' | 'class' | 'group' | 'student';
+export type Role = 'owner' | 'class';
 
 /** The authenticated caller. Never contains the token hash. */
 export interface Me {
@@ -16,8 +16,6 @@ export interface Me {
   classId: string;
   name: string;
   role: Role;
-  group: number | null;
-  studentId: string | null;
   /** v4: the class is end-to-end encrypted (spec v2 §3) */
   enc: boolean;
   migrating: boolean;

@@ -2,10 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { corsHeaders } from '../src/http';
 import { api, hlc, invite, joinAs, makeClass, markOp, rid, setup, sid, sync } from './helpers';
 
-async function jwk() {
-  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
-  return (await crypto.subtle.exportKey('jwk', kp.publicKey)) as JsonWebKey;
-}
 
 describe('basics', () => {
   it('health, CORS preflight and unknown paths', async () => {
@@ -64,41 +60,6 @@ describe('basics', () => {
 });
 
 describe('roles & permissions', () => {
-  it('group member marks own tổ, is rejected for another tổ and cannot edit students', async () => {
-    const t = await setup();
-    const j = await joinAs(t.classId, t.token, 'group', 2);
-    expect(j.status).toBe(200);
-    expect(j.body).toMatchObject({ role: 'group', group: 2, classId: t.classId });
-    expect(j.body.students).toHaveLength(45);
-    expect(j.body.members).toHaveLength(0); // members are owner/class only
-    const own = t.students.find((s) => s.group === 2)!;
-    const other = t.students.find((s) => s.group === 3)!;
-    const s = sid(t.classId);
-    const r = await sync(t.classId, j.body.token, [
-      markOp(t.classId, s, own.id, 'abs_ex', hlc(2_000_000)),
-      markOp(t.classId, s, other.id, 'abs_ex', hlc(2_000_001)),
-      { opId: crypto.randomUUID(), classId: t.classId, createdAt: 1, kind: 'student', student: { ...own, name: 'Hack', hlc: hlc(9_000_000) } },
-    ]);
-    expect(r.body.rejected.map((x: any) => x.reason)).toEqual(['forbidden', 'forbidden']);
-    expect(r.body.marks).toHaveLength(1);
-    expect(r.body.marks[0]).toMatchObject({ studentId: own.id, by: j.body.memberId, date: '2026-12-03' });
-    const owner = await sync(t.classId, t.token);
-    expect(owner.body.marks).toHaveLength(1);
-    expect(owner.body.students.find((x: any) => x.id === own.id).name).toBe(own.name);
-  });
-
-  it('group member can open but not close/reopen a session; owner can', async () => {
-    const t = await setup(8);
-    const g = (await joinAs(t.classId, t.token, 'group', 1)).body;
-    const s = sid(t.classId);
-    const sess = (status: string, h: string) => ({ opId: crypto.randomUUID(), classId: t.classId, createdAt: 1, kind: 'session', session: { id: s, classId: t.classId, date: '2026-12-03', slot: 'S', mode: 'tap', status, hlc: h } });
-    expect((await sync(t.classId, g.token, [sess('open', hlc(2_000_000))])).body.sessions).toHaveLength(1);
-    const close = await sync(t.classId, g.token, [sess('closed', hlc(2_000_100))]);
-    expect(close.body.rejected[0].reason).toBe('forbidden');
-    const o = await sync(t.classId, t.token, [sess('closed', hlc(2_000_200))]);
-    expect(o.body.sessions[0]).toMatchObject({ status: 'closed', closedBy: t.memberId });
-  });
-
   it('class (lớp trưởng) can mark anyone but cannot change students', async () => {
     const t = await setup(8);
     const c = (await joinAs(t.classId, t.token, 'class')).body;
@@ -135,7 +96,7 @@ describe('roles & permissions', () => {
 
   it('revoke → 401 on the very next call', async () => {
     const t = await setup(3);
-    const g = (await joinAs(t.classId, t.token, 'group', 1)).body;
+    const g = (await joinAs(t.classId, t.token, 'class')).body;
     expect((await sync(t.classId, g.token)).status).toBe(200);
     const rv = await api('POST', `/api/classes/${t.classId}/members/${g.memberId}/revoke`, {}, t.token);
     expect(rv.status).toBe(200);
@@ -154,8 +115,12 @@ describe('roles & permissions', () => {
     const sloppy = code.toLowerCase().replace('-', ' ').replace(/1/g, 'l');
     expect((await api('POST', '/api/join', { code: sloppy, name: 'A' })).status).toBe(200);
     expect((await api('POST', '/api/join', { code, name: 'B' })).status).toBe(404);
-    const g = (await joinAs(t.classId, t.token, 'group', 1)).body;
+    const g = (await joinAs(t.classId, t.token, 'class')).body;
     expect((await api('POST', `/api/classes/${t.classId}/invites`, { role: 'class' }, g.token)).status).toBe(403);
+    // 2.1: tổ trưởng / student invites and activation / card endpoints are gone: a clean 4xx, never a 500
+    for (const role of ['group', 'student']) expect((await api('POST', `/api/classes/${t.classId}/invites`, { role, group: 1 }, t.token)).status).toBe(400);
+    expect((await api('POST', `/api/classes/${t.classId}/activation`, { studentIds: [t.students[0].id] }, t.token)).status).toBe(404);
+    expect((await api('GET', '/api/me', undefined, t.token)).status).toBe(404);
   });
 });
 
@@ -176,12 +141,12 @@ describe('sync semantics', () => {
 
   it('an old offline write that arrives late still reaches a client whose cursor is past it', async () => {
     const t = await setup(4);
-    const g = (await joinAs(t.classId, t.token, 'group', 1)).body;
+    const g = (await joinAs(t.classId, t.token, 'class')).body;
     const s = sid(t.classId);
     const first = await sync(t.classId, t.token, [markOp(t.classId, s, t.students[1].id, 'abs_ex', hlc(9_000_000))]);
     const cur = first.body.cursor;
     // device B was offline; its write has an *older* hlc but reaches the server after the owner's cursor moved on
-    const mine = t.students.find((x) => x.group === 1 && x.id !== t.students[1].id)!;
+    const mine = t.students.find((x) => x.id !== t.students[1].id)!;
     await sync(t.classId, g.token, [markOp(t.classId, s, mine.id, 'abs_unex', hlc(1_000_000, 'old'))]);
     const r = await sync(t.classId, t.token, [], cur);
     expect(r.body.marks.map((m: any) => m.studentId)).toContain(mine.id);
@@ -258,73 +223,6 @@ describe('sync semantics', () => {
   });
 });
 
-describe('student devices', () => {
-  it('activation → join binds key; same key for another student → device_taken; unused code is released', async () => {
-    const t = await setup(4);
-    const act = await api('POST', `/api/classes/${t.classId}/activation`, { studentIds: [t.students[0].id, t.students[1].id, rid()] }, t.token);
-    expect(act.status).toBe(200);
-    expect(act.body).toHaveLength(2);
-    const key = await jwk();
-    const j1 = await api('POST', '/api/join', { code: act.body[0].code, name: 'HS Một', devicePub: key });
-    expect(j1.status).toBe(200);
-    expect(j1.body).toMatchObject({ role: 'student', studentId: t.students[0].id });
-    expect(j1.body.students).toHaveLength(1); // students only see themselves
-    expect(j1.body.marks).toEqual([]);
-    const j2 = await api('POST', '/api/join', { code: act.body[1].code, name: 'HS Hai', devicePub: key });
-    expect(j2.status).toBe(409);
-    expect(j2.body.error).toBe('device_taken');
-    // the failed attempt must not burn the code
-    const j3 = await api('POST', '/api/join', { code: act.body[1].code, name: 'HS Hai', devicePub: await jwk() });
-    expect(j3.status).toBe(200);
-    // owner sees the bound key
-    const o = await sync(t.classId, t.token);
-    const st = o.body.students.find((s: any) => s.id === t.students[0].id);
-    expect(st.devicePub).toMatchObject({ kty: 'EC', crv: 'P-256' });
-    expect(st.deviceJkt).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    // student cannot sync writes, nor read members
-    const w = await sync(t.classId, j1.body.token, [markOp(t.classId, sid(t.classId), t.students[0].id, 'present', hlc(5_000_000))]);
-    expect(w.body.rejected[0].reason).toBe('forbidden');
-    expect((await api('GET', `/api/classes/${t.classId}/members`, undefined, j1.body.token)).status).toBe(403);
-    // an already activated student gets no new code from /activation
-    const again = await api('POST', `/api/classes/${t.classId}/activation`, { studentIds: [t.students[0].id] }, t.token);
-    expect(again.body).toEqual([]);
-  });
-
-  it('GET /me returns own recent marks only', async () => {
-    const t = await setup(4);
-    const act = (await api('POST', `/api/classes/${t.classId}/activation`, { studentIds: [t.students[0].id] }, t.token)).body;
-    const j = (await api('POST', '/api/join', { code: act[0].code, name: 'HS', devicePub: await jwk() })).body;
-    const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-    await sync(t.classId, t.token, [
-      markOp(t.classId, sid(t.classId, today), t.students[0].id, 'late_ex', hlc(5_000_000), { time: '07:25' }),
-      markOp(t.classId, sid(t.classId, today), t.students[1].id, 'abs_ex', hlc(5_000_001)),
-      markOp(t.classId, sid(t.classId, '2020-01-01'), t.students[0].id, 'abs_ex', hlc(5_000_002)),
-    ]);
-    const me = await api('GET', '/api/me', undefined, j.token);
-    expect(me.status).toBe(200);
-    expect(me.body.className).toBe('10A1');
-    expect(me.body.marks).toEqual([expect.objectContaining({ status: 'late_ex', time: '07:25', date: today })]);
-    expect((await api('GET', '/api/me', undefined, t.token)).status).toBe(403);
-  });
-
-  it('reset-device unbinds the key, revokes the old phone, issues a fresh code', async () => {
-    const t = await setup(3);
-    const sidn = t.students[0].id;
-    const act = (await api('POST', `/api/classes/${t.classId}/activation`, { studentIds: [sidn] }, t.token)).body;
-    const key = await jwk();
-    const j = (await api('POST', '/api/join', { code: act[0].code, name: 'HS', devicePub: key })).body;
-    const rs = await api('POST', `/api/classes/${t.classId}/students/${sidn}/reset-device`, {}, t.token);
-    expect(rs.status).toBe(200);
-    expect(rs.body.studentId).toBe(sidn);
-    expect((await sync(t.classId, j.token)).status).toBe(401);
-    const st = (await sync(t.classId, t.token)).body.students.find((s: any) => s.id === sidn);
-    expect(st.devicePub).toBeUndefined();
-    // the same key can be bound again (new phone / re-install)
-    expect((await api('POST', '/api/join', { code: rs.body.code, name: 'HS', devicePub: key })).status).toBe(200);
-    expect((await api('POST', `/api/classes/${t.classId}/students/${rid()}/reset-device`, {}, t.token)).status).toBe(404);
-  });
-});
-
 describe('recovery & deletion', () => {
   it('recovery code yields a new working owner token', async () => {
     const t = await setup(3);
@@ -339,12 +237,12 @@ describe('recovery & deletion', () => {
   it('DELETE class removes every row and nothing of another class', async () => {
     const t = await setup(5);
     const other = await setup(2);
-    await joinAs(t.classId, t.token, 'group', 1);
+    await joinAs(t.classId, t.token, 'class');
     await sync(t.classId, t.token, [markOp(t.classId, sid(t.classId), t.students[0].id, 'abs_ex', hlc(5_000_000))]);
-    const g = (await joinAs(t.classId, t.token, 'group', 2)).body;
+    const g = (await joinAs(t.classId, t.token, 'class')).body;
     expect((await api('DELETE', `/api/classes/${t.classId}`, undefined, g.token)).status).toBe(403);
     expect((await api('DELETE', `/api/classes/${t.classId}`, undefined, t.token)).status).toBe(200);
-    for (const tbl of ['classes', 'students', 'members', 'sessions', 'marks', 'groups_done', 'codes']) {
+    for (const tbl of ['classes', 'students', 'members', 'sessions', 'marks', 'codes']) {
       const col = tbl === 'classes' ? 'id' : 'class_id';
       const { env } = await import('cloudflare:workers');
       const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${tbl} WHERE ${col} = ?`).bind(t.classId).first<{ n: number }>();

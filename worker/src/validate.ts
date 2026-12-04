@@ -11,7 +11,6 @@ const SOURCE = ['tap', 'scan', 'card', 'bulk'];
 const REASON = ['om', 'gia_dinh', 'khac'];
 /** 2.0 reason chips (spec v2 §2); absence and late chips share one code space. */
 export const REASON_CODES = ['co_don', 'gia_dinh', 'suc_khoe', 'viec_truong', 'thoi_tiet', 'ket_xe', 'hong_xe', 'mua_bao', 'ngu_quen', 'khac'];
-const MODE = ['tap', 'group', 'scan'];
 const SESSION_STATUS = ['open', 'closed', 'holiday'];
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -52,28 +51,19 @@ export function parseMark(m: unknown, classId: string, enc = false): Parsed<Mark
   return { ok: { sessionId: m.sessionId, studentId: m.studentId, status: m.status as string, time: (m.time as string) ?? null, reason: (m.reason as string) ?? null, reasons, note: (m.note as string) || null, source: m.source as string, hlc: m.hlc } };
 }
 
-export interface SessionIn { id: string; date: string; slot: string; mode: string; status: string; closedAt: number | null; hlc: string }
+export interface SessionIn { id: string; date: string; slot: string; status: string; closedAt: number | null; hlc: string }
 export function parseSession(s: unknown, classId: string): Parsed<SessionIn> {
   if (!isObj(s)) return bad('bad_session');
   if (s.classId !== classId || typeof s.id !== 'string' || !SESSION_RE.test(s.id) || !s.id.startsWith(classId + ':')) return bad('bad_session');
   const [, date, slot] = s.id.split(':');
   if (s.date !== date || s.slot !== slot) return bad('bad_session');
-  if (!MODE.includes(s.mode as string) || !SESSION_STATUS.includes(s.status as string)) return bad('bad_session');
+  if (!SESSION_STATUS.includes(s.status as string)) return bad('bad_session');
   if (s.closedAt != null && !int(s.closedAt, 0, 8.64e15)) return bad('bad_session');
   if (!isHlc(s.hlc)) return bad('bad_hlc');
-  return { ok: { id: s.id, date, slot, mode: s.mode as string, status: s.status as string, closedAt: (s.closedAt as number) ?? null, hlc: s.hlc } };
+  return { ok: { id: s.id, date, slot, status: s.status as string, closedAt: (s.closedAt as number) ?? null, hlc: s.hlc } };
 }
 
-export interface GroupDoneIn { sessionId: string; group: number; done: boolean; at: number; hlc: string }
-export function parseGroupDone(g: unknown, classId: string): Parsed<GroupDoneIn> {
-  if (!isObj(g)) return bad('bad_group_done');
-  if (g.classId !== classId || typeof g.sessionId !== 'string' || !SESSION_RE.test(g.sessionId) || !g.sessionId.startsWith(classId + ':')) return bad('bad_session');
-  if (!int(g.group, 1, 12) || typeof g.done !== 'boolean' || !int(g.at, 0, 8.64e15)) return bad('bad_group_done');
-  if (!isHlc(g.hlc)) return bad('bad_hlc');
-  return { ok: { sessionId: g.sessionId, group: g.group, done: g.done, at: g.at, hlc: g.hlc } };
-}
-
-export interface StudentIn { id: string; name: string; group: number; order: number; seat: string | null; roleTag: string | null; archived: boolean; enrolledAt: string | null; archivedAt: string | null; cardToken: string | null; hlc: string }
+export interface StudentIn { id: string; name: string; group: number; order: number; seat: string | null; roleTag: string | null; archived: boolean; enrolledAt: string | null; archivedAt: string | null; hlc: string }
 export function parseStudent(s: unknown, classId: string, enc = false): Parsed<StudentIn> {
   if (!isObj(s)) return bad('bad_student');
   if (s.classId !== classId || !isId(s.id)) return bad('bad_student');
@@ -85,10 +75,10 @@ export function parseStudent(s: unknown, classId: string, enc = false): Parsed<S
     seat = JSON.stringify({ col: t.col, row: t.row, pos: t.pos });
   }
   if (s.roleTag != null && s.roleTag !== 'lop_truong' && s.roleTag !== 'to_truong') return bad('bad_student');
-  if (typeof s.archived !== 'boolean' || !optText(s.cardToken, 40)) return bad('bad_student');
+  if (typeof s.archived !== 'boolean') return bad('bad_student');
   for (const d of [s.enrolledAt, s.archivedAt]) if (d != null && !(typeof d === 'string' && DATE_RE.test(d))) return bad('bad_student');
   if (!isHlc(s.hlc)) return bad('bad_hlc');
-  return { ok: { id: s.id, name: (s.name as string).trim(), group: s.group, order: s.order, seat, roleTag: (s.roleTag as string) ?? null, archived: s.archived, enrolledAt: (s.enrolledAt as string) ?? null, archivedAt: s.archived ? ((s.archivedAt as string) ?? null) : null, cardToken: (s.cardToken as string) || null, hlc: s.hlc } };
+  return { ok: { id: s.id, name: (s.name as string).trim(), group: s.group, order: s.order, seat, roleTag: (s.roleTag as string) ?? null, archived: s.archived, enrolledAt: (s.enrolledAt as string) ?? null, archivedAt: s.archived ? ((s.archivedAt as string) ?? null) : null, hlc: s.hlc } };
 }
 
 export interface ClassPatchIn { name: string; settings: string; hlc: string }
@@ -98,8 +88,5 @@ export function parseClassPatch(c: unknown, classId: string, enc = false): Parse
   if (settings.length > 2000) return bad('bad_class');
   return { ok: { name: (c.name as string).trim(), settings, hlc: c.hlc } };
 }
-
-export const isPublicJwk = (j: unknown): j is { crv: string; kty: string; x: string; y: string } =>
-  isObj(j) && j.kty === 'EC' && j.crv === 'P-256' && text(j.x, 100) && text(j.y, 100);
 
 export { int as isInt, text as isText, nameOk };

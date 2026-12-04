@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { newCode } from '../../src/crypto/codes';
 import { openPull, sealClassName, sealMemberName, sealOp, sealStudent } from '../../src/crypto/rows';
 import {
-  answerRequest, exportPublic, importClassKey, newRawKey, newRequestPair, openAnswer, openPayload, sealPayload, setKdfIterations, unwrapWithCode, wrapForCode,
+  answerRequest, exportPublic, importClassKey, newRawKey, newRequestPair, openAnswer, setKdfIterations, unwrapWithCode, wrapForCode,
 } from '../../src/crypto/wrap';
 import type { Mark, Op, SyncResponse } from '../../src/types/attendance';
 import { api, hlc, makeClass, markOp, sid } from './helpers';
@@ -51,15 +51,15 @@ async function encryptedClass() {
   return { ...c, raw, key, recovery: rec.code, token: r.body.token as string };
 }
 
-const invite = async (classId: string, token: string, raw: Uint8Array<ArrayBuffer>, role: string, group?: number) => {
+const invite = async (classId: string, token: string, raw: Uint8Array<ArrayBuffer>, role: string) => {
   const { code, hash } = await newCode(8);
-  const r = await v2('POST', `/api/classes/${classId}/invites`, { role, group, label: 'x', hash, wrapped: await wrapForCode(raw, code, classId) }, token);
+  const r = await v2('POST', `/api/classes/${classId}/invites`, { role, label: 'x', hash, wrapped: await wrapForCode(raw, code, classId) }, token);
   expect(r.status).toBe(200);
   return code;
 };
 
 describe('P18 end-to-end encryption', () => {
-  it('owner, lớp trưởng, tổ trưởng and student QR join; DB holds no plain personal field', async () => {
+  it('owner and lớp trưởng join; DB holds no plain personal field', async () => {
     const t = await encryptedClass();
     const s0 = t.students[0]!;
     const mark = { ...markOp(t.classId, sid(t.classId), s0.id, 'abs_ex', hlc(2_000_000)).mark, reasons: ['suc_khoe'], reason: 'om', note: NOTE } as unknown as Mark;
@@ -71,9 +71,9 @@ describe('P18 end-to-end encryption', () => {
     const plain = await sync2(t.classId, t.token, [{ ...op, opId: crypto.randomUUID(), mark: { ...mark, hlc: hlc(2_000_001), reasons: undefined, reason: undefined } }]);
     expect(plain.body.rejected[0].reason).toBe('plaintext');
 
-    // lớp trưởng and tổ trưởng: unchanged 8-char codes, K unwrapped from the join answer
-    for (const [role, group] of [['class', undefined], ['group', 2]] as const) {
-      const code = await invite(t.classId, t.token, t.raw, role, group);
+    // lớp trưởng: an 8-char code, K unwrapped from the join answer
+    for (const role of ['class'] as const) {
+      const code = await invite(t.classId, t.token, t.raw, role);
       expect(code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
       const j = await v2('POST', '/api/join', { code });
       expect(j.status).toBe(200);
@@ -93,21 +93,6 @@ describe('P18 end-to-end encryption', () => {
     }
     const { results: codes } = await env.DB.prepare("SELECT wrapped FROM codes WHERE class_id = ? AND kind = 'invite'").bind(t.classId).all<{ wrapped: string | null }>();
     expect(codes.every((c) => c.wrapped === null)).toBe(true); // a used code unlocks nothing later
-
-    // student QR activation: the code carries only the student's own name
-    const s1 = t.students[1]!;
-    const { code, hash } = await newCode(8);
-    const payload = await sealPayload({ n: s1.name, c: CLASS }, code, t.classId, s1.id);
-    const act = await v2('POST', `/api/classes/${t.classId}/activation`, { codes: [{ studentId: s1.id, hash, payload }] }, t.token);
-    expect(act.body).toEqual([{ studentId: s1.id, expiresAt: expect.any(Number) }]);
-    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
-    const devicePub = await crypto.subtle.exportKey('jwk', kp.publicKey);
-    const sj = await v2('POST', '/api/join', { code, name: 'Học sinh', devicePub });
-    expect(sj.status).toBe(200);
-    expect(sj.body.wrapped).toBeUndefined();
-    expect(await openPayload(sj.body.payload, code, t.classId, s1.id)).toEqual({ n: s1.name, c: CLASS });
-    expect((await sync2(t.classId, sj.body.token, [], 0, false)).status).toBe(200); // students never hold K
-    expect((await v2('GET', '/api/me', undefined, sj.body.token)).status).toBe(200);
 
     const secrets = [CLASS, NOTE, OFFICER, 'suc_khoe', ...t.students.map((s) => s.name)];
     expect(await plainLeaks(secrets)).toEqual([]);

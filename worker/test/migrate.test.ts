@@ -40,7 +40,7 @@ describe('schema 2 → 3', () => {
     expect(st).toMatchObject({ name: 'Nguyễn Văn Đức', archived: 1, enrolled_at: null, archived_at: null, seq: 8 });
     const mk = await db.prepare('SELECT * FROM marks').first<any>();
     expect(mk).toMatchObject({ reason: 'om', reasons: null, note: null, seq: 9 });
-    expect((await db.prepare("SELECT v FROM meta WHERE k = 'schema'").first<any>()).v).toBe('4');
+    expect((await db.prepare("SELECT v FROM meta WHERE k = 'schema'").first<any>()).v).toBe('5');
   });
 
   it('a half-finished migration (sessions renamed aside, nothing copied) is completed by the next run', async () => {
@@ -50,5 +50,36 @@ describe('schema 2 → 3', () => {
     await migrate(db);
     expect((await db.prepare('SELECT seq FROM sessions').all<any>()).results).toEqual([{ seq: 3 }]);
     expect(await db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sessions_old'").first()).toBeNull();
+  });
+});
+
+describe('schema 4 → 5 (2.1: scan and group modes removed)', () => {
+  it('revokes active group/student members with a seq, deletes their unused codes, drops groups_done; owner/class untouched', async () => {
+    await migrate(db); // current schema, then pretend we are on schema 4 with old data
+    await db.batch([
+      db.prepare('CREATE TABLE IF NOT EXISTS groups_done (session_id TEXT, grp INTEGER, class_id TEXT, done INTEGER, by TEXT, at INTEGER, hlc TEXT, seq INTEGER)'),
+      db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '4')"),
+      db.prepare("UPDATE counters SET v = 50 WHERE k = 'seq'"),
+      db.prepare('DELETE FROM members WHERE class_id = ?').bind('MIGMIGMIGM'),
+      db.prepare('DELETE FROM codes WHERE class_id = ?').bind('MIGMIGMIGM'),
+    ]);
+    const mem = (id: string, role: string, revoked: number | null) =>
+      run(`INSERT INTO members (id, class_id, name, role, token_hash, created_at, revoked_at, seq) VALUES (?, 'MIGMIGMIGM', 'x', ?, ?, 1, ?, 5)`, id, role, 'h' + id, revoked);
+    await mem('mo', 'owner', null); await mem('mc', 'class', null); await mem('mg', 'group', null); await mem('ms', 'student', null); await mem('mr', 'group', 99);
+    const code = (h: string, kind: string, role: string) => run(`INSERT INTO codes (code_hash, kind, class_id, role, expires_at, created_by) VALUES (?, ?, 'MIGMIGMIGM', ?, 9e15, 'mo')`, h, kind, role);
+    await code('c1', 'invite', 'group'); await code('c2', 'activation', 'student'); await code('c3', 'invite', 'class');
+
+    await migrate(db);
+
+    const m = Object.fromEntries((await db.prepare("SELECT id, revoked_at, seq FROM members WHERE class_id = 'MIGMIGMIGM'").all<any>()).results.map((r) => [r.id, r]));
+    expect(m.mo.revoked_at).toBeNull(); expect(m.mc.revoked_at).toBeNull();
+    expect(m.mo.seq).toBe(5); expect(m.mc.seq).toBe(5);
+    expect(m.mg.revoked_at).toBeTypeOf('number'); expect(m.ms.revoked_at).toBeTypeOf('number');
+    expect(m.mg.seq).toBeGreaterThan(50); expect(m.ms.seq).toBeGreaterThan(50);
+    expect(m.mr.revoked_at).toBe(99); expect(m.mr.seq).toBe(5); // already revoked: left alone
+    const codes = (await db.prepare("SELECT code_hash FROM codes WHERE class_id = 'MIGMIGMIGM'").all<any>()).results.map((r) => r.code_hash);
+    expect(codes).toEqual(['c3']);
+    expect(await db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'groups_done'").first()).toBeNull();
+    await migrate(db); // second run is a no-op
   });
 });

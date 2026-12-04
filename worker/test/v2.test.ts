@@ -1,6 +1,6 @@
 // P17: data model 2.0 on the wire. A 1.1 client sends the old shapes, a 2.0 client the new ones; neither may lose the other's fields.
 import { describe, expect, it } from 'vitest';
-import { hlc, joinAs, markOp, setup, sid, sync } from './helpers';
+import { hlc, markOp, setup, sid, sync } from './helpers';
 
 const studentOp = (classId: string, s: object, h: string) => ({
   opId: crypto.randomUUID(), classId, createdAt: Date.now(), kind: 'student', student: { ...s, classId, hlc: h },
@@ -96,13 +96,6 @@ describe('holiday sessions', () => {
     await sync(t.classId, t.token, [sessionOp(t.classId, '2026-12-08', 'open', hlc(5_000_100))]);
     s = (await sync(t.classId, t.token)).body.sessions[0];
     expect(s.status).toBe('open');
-  });
-
-  it('a tổ trưởng cannot declare a holiday', async () => {
-    const t = await setup(4);
-    const g = await joinAs(t.classId, t.token, 'group', 1);
-    const r = await sync(t.classId, g.body.token, [sessionOp(t.classId, '2026-12-08', 'holiday', hlc(5_000_000))]);
-    expect(r.body.rejected[0]?.reason).toBe('forbidden');
   });
 
   it('unknown session statuses are still rejected', async () => {
