@@ -1,0 +1,8 @@
+.st-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--s5); align-items: start; }
+.st-wrap { overflow: auto; }
+.st-table td:first-child, .st-table th:first-child { width: 3rem; }
+.st-side .h2 { margin-top: 0; }
+.st-side .pp-note { margin-top: var(--s3); }
+.st-severe { color: var(--unex-fg); font-weight: 600; }
+@media (max-width: 1180px) { .st-grid { grid-template-columns: minmax(0, 1fr); } }
+.st-table th:not(.rp-name):not(:first-child), .st-table td:not(.rp-name):not(:first-child) { min-width: 3.5rem; }

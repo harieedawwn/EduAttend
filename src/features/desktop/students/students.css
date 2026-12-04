@@ -1,0 +1,6 @@
+.sd-wrap { overflow: auto; }
+.sd-table td, .sd-table th { vertical-align: middle; }
+.sd-table td:first-child, .sd-table th:first-child { width: 3rem; }
+.sd-group { width: 6.5rem; min-height: 36px; padding-block: 0; }
+.sd-tag { color: var(--ink-2); font-size: var(--fs-sm); }
+.sd-act { display: flex; gap: var(--s2); justify-content: flex-end; padding-right: var(--s3) !important; }

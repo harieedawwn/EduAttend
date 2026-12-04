@@ -2,14 +2,14 @@
 // to the outbox in one transaction. Skeleton: later phases add the rest (closeSession, upsertStudent, …).
 import { db, getMeta, setMeta } from './schema';
 import { localDate, newId, sessionId as makeSessionId } from './ids';
-import { NOTE_MAX, type ReasonCode } from '../types/attendance';
+import { isAbsent, isLate, NOTE_MAX, type ReasonCode } from '../types/attendance';
 import { reasonFields, reasonsOf } from '../lib/reasons';
 import { DEFAULT_SEM2_START, DEFAULT_YEAR_END, DEFAULT_YEAR_START, normalizeSettings } from '../lib/settings';
 import { newCardToken } from '../lib/qr-crypto';
 import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
 import { sortByName } from '../lib/sortVi';
-import { schoolDays } from '../lib/schoolDays';
+import { isSunday as isSundayDate, schoolDays } from '../lib/schoolDays';
 import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
@@ -223,6 +223,50 @@ export async function undoRange(r: RangeResult): Promise<void> {
       const p = r.before[k];
       await setMark({ sessionId: m.sessionId, studentId: m.studentId, classId: m.classId, date: m.date, by: m.by, status: p?.status ?? 'present', time: p?.time, reasons: p ? reasonsOf(p) : undefined, note: p?.note });
     }
+  });
+}
+
+export interface CellEdit { studentId: string; date: LocalDate; status: MarkStatus }
+
+/** Sổ chuyên cần edit mode (spec v2 §5): write a block of cells in one transaction (one undo = `undoRange`).
+ *  Each date goes to the buổi that counts (closed S/C, main slot first), else the main-slot session; closed ones
+ *  are edited in place. A past school day with no session gets a closed main session (the teacher is filling the
+ *  register after the fact); today gets an open one. Sundays, holidays and future days are skipped. Reasons stay
+ *  when the kind (nghỉ / trễ) is unchanged. */
+export async function editCells(classId: string, edits: readonly CellEdit[], by = 'local', today: LocalDate = localDate()): Promise<RangeResult> {
+  return db.transaction('rw', db.classes, db.sessions, db.marks, db.outbox, db.meta, async () => {
+    const out: RangeResult = { marks: [], before: [], skipped: 0 };
+    const cls = await db.classes.get(classId);
+    if (!cls) return out;
+    const { mainSlot, mode } = cls.settings;
+    const dates = [...new Set(edits.map((e) => e.date))];
+    const target = new Map<LocalDate, string>();
+    for (const date of dates) {
+      const day = await db.sessions.where('classId').equals(classId).filter((s) => s.date === date).toArray();
+      if (date > today || isSundayDate(date) || day.some((s) => s.status === 'holiday')) continue;
+      const half = day.filter((s) => s.slot === 'S' || s.slot === 'C');
+      const counted = half.filter((s) => s.status === 'closed').sort((a, b) => (a.slot === mainSlot ? -1 : b.slot === mainSlot ? 1 : 0))[0];
+      let sid = counted?.id ?? half.find((s) => s.slot === mainSlot)?.id;
+      if (!sid) {
+        const s = await ensureSession(classId, date, mainSlot, mode);
+        if (date < today) await putSession({ ...s, status: 'closed', closedAt: Date.now(), closedBy: by });
+        sid = s.id;
+      }
+      target.set(date, sid);
+    }
+    for (const e of edits) {
+      const sid = target.get(e.date);
+      if (!sid) { out.skipped++; continue; }
+      const prev = await db.marks.get([sid, e.studentId]);
+      if ((prev?.status ?? 'present') === e.status) continue;
+      const sameKind = prev && ((isAbsent(prev.status) && isAbsent(e.status)) || (isLate(prev.status) && isLate(e.status)));
+      out.before.push(prev);
+      out.marks.push(await setMark({
+        sessionId: sid, studentId: e.studentId, classId, date: e.date, status: e.status, by, source: 'bulk',
+        ...(sameKind ? { reasons: reasonsOf(prev), note: prev.note, time: prev.time } : {}),
+      }));
+    }
+    return out;
   });
 }
 

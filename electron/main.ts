@@ -19,11 +19,18 @@ const MIME: Record<string, string> = {
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
 // ---- window state (size, position, theme background) in userData/window.json ----
-interface WinState { width: number; height: number; x?: number; y?: number; maximized?: boolean; theme: 'light' | 'dark'; bg?: string }
+// v: 2 = the 2.0 desktop default was applied once (spec v2 §5). A 1.1 state still at its 420×800 default grows to 1180×760.
+interface WinState { width: number; height: number; x?: number; y?: number; maximized?: boolean; theme: 'light' | 'dark'; bg?: string; v?: number }
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 function loadState(): WinState {
-  const def: WinState = { width: 420, height: 800, theme: 'light' };
-  try { return { ...def, ...(JSON.parse(readFileSync(stateFile(), 'utf8')) as Partial<WinState>) }; } catch { return def; }
+  const def: WinState = { width: 1180, height: 760, theme: 'light', v: 2 };
+  let st: WinState;
+  try { st = { ...def, v: undefined, ...(JSON.parse(readFileSync(stateFile(), 'utf8')) as Partial<WinState>) }; } catch { return def; }
+  if (st.v !== 2) {
+    if (st.width === 420 && st.height === 800) { st.width = def.width; st.height = def.height; delete st.x; delete st.y; }
+    st.v = 2;
+  }
+  return st;
 }
 const saveState = (s: WinState) => { try { writeFileSync(stateFile(), JSON.stringify(s)); } catch { /* read-only profile: ignore */ } };
 

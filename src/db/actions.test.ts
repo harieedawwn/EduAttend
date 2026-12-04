@@ -231,3 +231,34 @@ describe('markRange (P21)', () => {
     expect(await db.marks.where('studentId').equals(b.id).count()).toBe(0); // other students untouched
   });
 });
+
+describe('editCells (P22 Sổ chuyên cần)', () => {
+  const setup = async () => {
+    const { createClass } = await import('./actions');
+    const cls = await createClass('10A1', {}, [{ name: 'Nguyễn Phạm Hoàng Bảo Ngọc', group: 1 }, { name: 'Lê Văn Bình', group: 1 }]);
+    const st = (await db.students.where('classId').equals(cls.id).toArray()).sort((a, b) => a.order - b.order);
+    return { cls, a: st[0]!, b: st[1]! };
+  };
+  it('edits a closed buổi in place, fills a past empty day as closed, skips Sunday / holiday / future; undo restores', async () => {
+    const { editCells, undoRange, closeSession, markStudent, setHoliday } = await import('./actions');
+    const { cls, a, b } = await setup();
+    await markStudent({ sessionId: `${cls.id}:2026-12-01:S`, classId: cls.id, date: '2026-12-01', slot: 'S', mode: 'tap', studentId: a.id, status: 'abs_ex', reasons: ['suc_khoe'] });
+    await closeSession(cls.id, '2026-12-01', 'S', 'tap');
+    await setHoliday(cls.id, '2026-12-03');
+    const r = await editCells(cls.id, [
+      { studentId: a.id, date: '2026-12-01', status: 'abs_unex' }, // closed: edited, reasons kept (still nghỉ)
+      { studentId: b.id, date: '2026-12-02', status: 'late_unex' }, // no session yet: created closed
+      { studentId: a.id, date: '2026-12-03', status: 'abs_unex' }, // holiday
+      { studentId: a.id, date: '2026-11-29', status: 'abs_unex' }, // Sunday
+      { studentId: a.id, date: '2026-12-09', status: 'abs_unex' }, // future
+      { studentId: b.id, date: '2026-12-01', status: 'present' }, // unchanged: nothing written
+    ], 'M1', '2026-12-04');
+    expect(r.marks.map((m) => [m.date, m.status, m.by, m.source])).toEqual([['2026-12-01', 'abs_unex', 'M1', 'bulk'], ['2026-12-02', 'late_unex', 'M1', 'bulk']]);
+    expect(r.skipped).toBe(3);
+    expect((await db.marks.get([`${cls.id}:2026-12-01:S`, a.id]))?.reasons).toEqual(['suc_khoe']);
+    expect((await db.sessions.get(`${cls.id}:2026-12-02:S`))?.status).toBe('closed');
+    await undoRange(r);
+    expect((await db.marks.get([`${cls.id}:2026-12-01:S`, a.id]))?.status).toBe('abs_ex');
+    expect((await db.marks.get([`${cls.id}:2026-12-02:S`, b.id]))?.status).toBe('present');
+  });
+});

@@ -1,0 +1,42 @@
+/* Sổ chuyên cần grid (spec v2 §5): paper register look, sticky STT/name and totals. */
+.bk-page { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.bk-bar { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+.bk-title { font-size: var(--fs-2xl); line-height: var(--lh-tight); font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.bk-month { display: flex; align-items: center; gap: var(--s1); font-size: var(--fs-lg); }
+.bk-month strong { min-width: 8.5rem; text-align: center; }
+.bk-bar .grow { flex: 1; }
+.bk-flag { font-weight: 600; color: var(--focus); font-size: var(--fs-sm); }
+.bk-saved { color: var(--ink-2); font-size: var(--fs-sm); }
+.bk-detail { margin: 0 0 var(--s3); min-height: 1.5em; color: var(--ink-2); font-size: var(--fs-sm); line-height: var(--lh-body); overflow-wrap: anywhere; }
+
+.bk-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); outline-offset: 2px; user-select: none; }
+.bk-scroll:focus-visible { outline: 2px solid var(--focus); }
+.bk-scroll.bk-editing { border: 2px solid var(--focus); }
+.bk { border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); }
+.bk th, .bk td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; text-align: center; white-space: nowrap; }
+.bk thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); color: var(--ink-2); font-weight: 600; height: 2.75rem; }
+.bk .bk-stt { position: sticky; left: 0; z-index: 1; width: 2.5rem; min-width: 2.5rem; background: var(--surface); color: var(--ink-2); font-weight: 400; }
+.bk .bk-name { position: sticky; left: 2.5rem; z-index: 1; width: 13.5rem; min-width: 13.5rem; max-width: 13.5rem; text-align: left; padding: 0 var(--s2); overflow: hidden; text-overflow: ellipsis; background: var(--surface); font-weight: 500; color: var(--ink); }
+.bk thead .bk-stt, .bk thead .bk-name { z-index: 3; background: var(--surface-2); color: var(--ink-2); font-weight: 600; }
+.bk-day { min-width: 2rem; width: 2rem; line-height: 1.15; }
+.bk-d { display: block; color: var(--ink); }
+.bk-wd { display: block; font-size: var(--fs-xs); font-weight: 400; }
+.bk-cell { position: relative; height: 2rem; font-weight: 700; cursor: default; }
+.bk-off { background: var(--surface-2); color: var(--ink-2); }
+.bk-future { cursor: not-allowed; }
+.bk thead .bk-today { color: var(--focus); box-shadow: inset 0 -2px 0 var(--focus); }
+.bk-today .bk-d { color: var(--focus); }
+.bk-p { background: var(--ex-bg); color: var(--ex-fg); }
+.bk-k { background: var(--unex-bg); color: var(--unex-fg); }
+.bk-t { background: var(--late-bg); color: var(--late-fg); }
+.bk-sel { box-shadow: inset 0 0 0 999px var(--accent-soft); }
+.bk-focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+.bk-editing .bk-cell { cursor: cell; }
+.bk-editing .bk-off, .bk-editing .bk-future { cursor: not-allowed; }
+.bk-dot { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--focus); }
+.bk .bk-tot { position: sticky; min-width: 2.25rem; width: 2.25rem; background: var(--surface); font-weight: 700; z-index: 1; }
+.bk thead .bk-tot { z-index: 3; background: var(--surface-2); }
+.bk .bk-tot-p { right: 4.5rem; border-left: 1px solid var(--line); color: var(--ex-fg); }
+.bk .bk-tot-k { right: 2.25rem; color: var(--unex-fg); }
+.bk .bk-tot-t { right: 0; color: var(--late-fg); }
+@media (min-width: 1600px) { .bk .bk-name { width: 20rem; min-width: 20rem; max-width: 20rem; } }
