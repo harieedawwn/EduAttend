@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T16:28:11Z
 Needs: P25
 Touches: worker/**
 Model: Sonnet 5.5 · medium — server deletion + one migration, covered by worker tests
