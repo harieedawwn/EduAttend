@@ -36,12 +36,12 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
       if (grp === undefined) return rej('unknown_student');
       if (!(staff(me) || (me.role === 'group' && grp === me.group))) return rej('forbidden');
       return { stmts: [db.prepare(
-        `INSERT INTO marks (session_id, student_id, class_id, status, time, reason, "by", source, hlc, seq)
-         VALUES (?,?,?,?,?,?,?,?,?, ${SEQ})
+        `INSERT INTO marks (session_id, student_id, class_id, status, time, reason, reasons, note, "by", source, hlc, seq)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?, ${SEQ})
          ON CONFLICT(session_id, student_id) DO UPDATE SET status=excluded.status, time=excluded.time,
-           reason=excluded.reason, "by"=excluded."by", source=excluded.source, hlc=excluded.hlc, seq=excluded.seq
+           reason=excluded.reason, reasons=excluded.reasons, note=excluded.note, "by"=excluded."by", source=excluded.source, hlc=excluded.hlc, seq=excluded.seq
          WHERE excluded.hlc > marks.hlc AND marks.class_id = excluded.class_id`,
-      ).bind(m.sessionId, m.studentId, classId, m.status, m.time, m.reason, me.id, m.source, m.hlc)] };
+      ).bind(m.sessionId, m.studentId, classId, m.status, m.time, m.reason, m.reasons, m.note, me.id, m.source, m.hlc)] };
     }
     case 'session': {
       const p = parseSession(op.session, classId);
@@ -82,13 +82,16 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
       known.set(s.id, s.group);
       // device_pub / device_jkt are server-owned (set by /join, cleared by reset-device): never touched here.
       return { stmts: [db.prepare(
-        `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, card_token, hlc, seq)
-         VALUES (?,?,?,?,?,?,?,?,?,?, ${SEQ})
+        `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, enrolled_at, archived_at, card_token, hlc, seq)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?, ${SEQ})
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, grp=excluded.grp, ord=excluded.ord, seat=excluded.seat,
            role_tag=excluded.role_tag, archived=excluded.archived, card_token=excluded.card_token,
+           -- a 1.1 client rewrites the row without the 2.0 dates: keep what a 2.0 client stored
+           enrolled_at=COALESCE(excluded.enrolled_at, students.enrolled_at),
+           archived_at=CASE WHEN excluded.archived = 0 THEN NULL ELSE COALESCE(excluded.archived_at, students.archived_at) END,
            hlc=excluded.hlc, seq=excluded.seq
          WHERE excluded.hlc > students.hlc AND students.class_id = excluded.class_id`,
-      ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.cardToken, s.hlc)] };
+      ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.enrolledAt, s.archivedAt, s.cardToken, s.hlc)] };
     }
     case 'class': {
       if (me.role !== 'owner') return rej('forbidden');

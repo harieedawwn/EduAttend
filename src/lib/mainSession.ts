@@ -8,8 +8,9 @@ export const isHalfDay = (s: Pick<Session, 'slot'>) => s.slot === 'S' || s.slot 
 /** One closed S/C session per date, sorted by date. */
 export function countedSessions(sessions: readonly Session[], mainSlot: 'S' | 'C'): Session[] {
   const byDate = new Map<LocalDate, Session>();
+  const off = new Set(sessions.filter((s) => s.status === 'holiday').map((s) => s.date)); // a holiday cancels the whole day
   for (const s of sessions) {
-    if (s.status !== 'closed' || !isHalfDay(s)) continue;
+    if (s.status !== 'closed' || !isHalfDay(s) || off.has(s.date)) continue;
     const cur = byDate.get(s.date);
     if (!cur || (s.slot === mainSlot && cur.slot !== mainSlot)) byDate.set(s.date, s);
   }

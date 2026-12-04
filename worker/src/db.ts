@@ -19,12 +19,49 @@ export function ensureSchema(db: D1Database): Promise<void> {
   return ready;
 }
 
-async function migrate(db: D1Database): Promise<void> {
+/** Columns added after schema 1/2 (SQLite has no ADD COLUMN IF NOT EXISTS): [table, column, type]. */
+const ADDED_COLUMNS: [string, string, string][] = [
+  ['students', 'enrolled_at', 'TEXT'], ['students', 'archived_at', 'TEXT'],
+  ['marks', 'reasons', 'TEXT'], ['marks', 'note', 'TEXT'],
+];
+
+async function tableSql(db: D1Database, name: string): Promise<string | null> {
+  const r = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").bind(name).first<{ sql: string }>();
+  return r?.sql ?? null;
+}
+
+/**
+ * Schema 3 (P17). schema.sql is CREATE ... IF NOT EXISTS, so an existing database gets the changes here:
+ * 1. `sessions` had CHECK (status IN ('open','closed')); 'holiday' needs it gone, and SQLite cannot drop a CHECK,
+ *    so the old table is renamed aside before schema.sql runs and its rows are copied back after (seq preserved).
+ *    Every step is re-runnable: a crash in the middle is repaired by the next request.
+ * 2. new nullable columns are added when missing.
+ */
+export async function migrate(db: D1Database): Promise<void> {
   try {
     const r = await db.prepare("SELECT v FROM meta WHERE k = 'schema'").first<{ v: string }>();
     if (r?.v === SCHEMA_VERSION) return;
   } catch { /* meta missing: first run */ }
-  await db.batch(statements(schemaSql).map((s) => db.prepare(s)));
+  const sessionsSql = await tableSql(db, 'sessions');
+  if (sessionsSql && /CHECK\s*\(\s*status\s+IN/i.test(sessionsSql) && !(await tableSql(db, 'sessions_old'))) {
+    await db.batch([db.prepare('DROP INDEX IF EXISTS sessions_class_seq'), db.prepare('ALTER TABLE sessions RENAME TO sessions_old')]);
+  }
+  // the version stamp goes last: a half-finished migration is retried by the next request
+  const all = statements(schemaSql);
+  const stamp = all.filter((s) => /INTO meta/i.test(s));
+  await db.batch(all.filter((s) => !stamp.includes(s)).map((s) => db.prepare(s)));
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const cols = await db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all<{ name: string }>();
+    if (!cols.results.some((c) => c.name === column)) await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`).run();
+  }
+  if (await tableSql(db, 'sessions_old')) {
+    await db.batch([
+      db.prepare(`INSERT OR IGNORE INTO sessions (id, class_id, date, slot, mode, status, closed_at, closed_by, hlc, seq)
+                  SELECT id, class_id, date, slot, mode, status, closed_at, closed_by, hlc, seq FROM sessions_old`),
+      db.prepare('DROP TABLE sessions_old'),
+    ]);
+  }
+  await db.batch(stamp.map((s) => db.prepare(s)));
 }
 
 export function isConstraintError(e: unknown): boolean {

@@ -22,11 +22,11 @@ export async function pull(db: D1Database, me: Me, cursor: number): Promise<Pull
   const res = await db.batch<Row>([
     db.prepare('SELECT id, name, settings, created_at, hlc, seq FROM classes WHERE id = ? AND seq > ?').bind(c, cursor),
     isStudent
-      ? db.prepare('SELECT id, class_id, name, grp, ord, seat, role_tag, archived, hlc, seq FROM students WHERE id = ? AND class_id = ? AND seq > ?').bind(me.studentId, c, cursor)
-      : last('students', 'id, class_id, name, grp, ord, seat, role_tag, archived, device_pub, device_jkt, card_token, hlc, seq'),
+      ? db.prepare('SELECT id, class_id, name, grp, ord, seat, role_tag, archived, enrolled_at, archived_at, hlc, seq FROM students WHERE id = ? AND class_id = ? AND seq > ?').bind(me.studentId, c, cursor)
+      : last('students', 'id, class_id, name, grp, ord, seat, role_tag, archived, enrolled_at, archived_at, device_pub, device_jkt, card_token, hlc, seq'),
     staffMembers ? last('members', 'id, class_id, name, role, grp, student_id, created_at, last_seen_at, revoked_at, seq') : empty,
     isStudent ? empty : last('sessions', 'id, class_id, date, slot, mode, status, closed_at, closed_by, hlc, seq'),
-    isStudent ? empty : last('marks', 'session_id, student_id, class_id, status, time, reason, "by", source, hlc, seq'),
+    isStudent ? empty : last('marks', 'session_id, student_id, class_id, status, time, reason, reasons, note, "by", source, hlc, seq'),
     isStudent ? empty : last('groups_done', 'session_id, grp, class_id, done, "by", at, hlc, seq'),
   ]);
   const [cls, students, members, sessions, marks, groupsDone] = res.map((r) => r.results ?? []);

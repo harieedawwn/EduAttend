@@ -8,13 +8,18 @@ export type HHmm = string; // "07:18"
 
 export type Role = 'owner' | 'class' | 'group' | 'student';
 export type Mode = 'tap' | 'group' | 'scan';
-export type View = 'map' | 'list';
+/** 2.0: 'list' | 'group'. 'map' is the 1.x seat map: never written any more, read as 'list' (lib/settings.ts). */
+export type View = 'list' | 'group' | 'map';
 export type Level = 'tieu_hoc' | 'thcs_thpt' | 'khac';
 /** S = sáng, C = chiều, T1..T10 = tiết (GV bộ môn) */
 export type Slot = 'S' | 'C' | `T${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`;
 
 export type MarkStatus = 'present' | 'late_ex' | 'late_unex' | 'abs_ex' | 'abs_unex';
+/** 1.1 single reason; still written (first of `reasons`) so 1.1 clients keep reading it. */
 export type Reason = 'om' | 'gia_dinh' | 'khac';
+/** 2.0 reason chips (spec v2 §2): absence and late chips share one code space. */
+export type ReasonCode = 'co_don' | 'gia_dinh' | 'suc_khoe' | 'viec_truong' | 'thoi_tiet' | 'ket_xe' | 'hong_xe' | 'mua_bao' | 'ngu_quen' | 'khac';
+export const NOTE_MAX = 60;
 export type MarkSource = 'tap' | 'scan' | 'card' | 'bulk';
 
 export interface ClassSettings {
@@ -25,7 +30,9 @@ export interface ClassSettings {
   mainSlot: 'S' | 'C';
   seatsPerDesk: 1 | 2 | 3 | 4;
   desksPerColumn: number; // rows of desks; columns = groups by default
-  schoolYearStart: string; // "09-01" (mm-dd)
+  schoolYearStart: string; // "09-05" (mm-dd), default for new classes since 2.0
+  sem2Start?: string; // "01-18" (mm-dd): học kỳ 2 starts; absent on 1.1 classes → default
+  yearEnd?: string; // "05-31" (mm-dd)
 }
 
 export interface Class {
@@ -57,7 +64,9 @@ export interface Student {
   order: number;
   seat: Seat | null;
   roleTag?: 'lop_truong' | 'to_truong';
-  archived: boolean;
+  archived: boolean; // 2.0: kept, equals `!!archivedAt` for rows written by 2.0
+  enrolledAt?: LocalDate; // absent = the class's creation date
+  archivedAt?: LocalDate; // absent while active; legacy archived rows: derived from hlc (lib/enrolment.ts)
   devicePub?: JsonWebKey; // student's QR signing key (scan mode)
   deviceJkt?: string;
   cardToken?: string; // printed card QR token
@@ -82,7 +91,7 @@ export interface Session {
   date: LocalDate;
   slot: Slot;
   mode: Mode;
-  status: 'open' | 'closed';
+  status: 'open' | 'closed' | 'holiday'; // holiday = ngày nghỉ toàn lớp: not a buổi, never "chưa điểm danh"
   closedAt?: number;
   closedBy?: Id;
   hlc: Hlc;
@@ -95,7 +104,9 @@ export interface Mark {
   date: LocalDate; // denormalised for month queries
   status: MarkStatus;
   time?: HHmm;
-  reason?: Reason;
+  reason?: Reason; // legacy mirror of reasons[0]
+  reasons?: ReasonCode[];
+  note?: string; // ≤ NOTE_MAX
   by: Id; // member id ("local" for local-only classes)
   source: MarkSource;
   hlc: Hlc;

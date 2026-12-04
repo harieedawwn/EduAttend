@@ -1,11 +1,14 @@
 // The only place that writes data (CLAUDE.md). Each action writes the row with a fresh HLC AND appends an Op
 // to the outbox in one transaction. Skeleton: later phases add the rest (closeSession, upsertStudent, …).
 import { db, getMeta, setMeta } from './schema';
-import { newId, sessionId as makeSessionId } from './ids';
+import { localDate, newId, sessionId as makeSessionId } from './ids';
+import { NOTE_MAX, type ReasonCode } from '../types/attendance';
+import { reasonFields } from '../lib/reasons';
+import { DEFAULT_SEM2_START, DEFAULT_YEAR_END, DEFAULT_YEAR_START, normalizeSettings } from '../lib/settings';
 import { newCardToken } from '../lib/qr-crypto';
 import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
-import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
+import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
 
@@ -22,7 +25,18 @@ export function resetClock() { clock = null; }
 
 export interface SetMarkInput {
   sessionId: string; studentId: string; classId: string; date: string;
-  status: MarkStatus; time?: HHmm; reason?: Reason; by?: string; source?: MarkSource;
+  status: MarkStatus; time?: HHmm; by?: string; source?: MarkSource;
+  /** 2.0 chips; stored together with the legacy mirror `reason` */
+  reasons?: readonly ReasonCode[]; note?: string;
+  /** 1.1-style single reason (older callers); becomes reasons too */
+  reason?: Reason;
+}
+
+/** reasons + legacy mirror + note; a lone 1.1 `reason` is lifted to `reasons` so every 2.0 mark carries both. */
+function markReason(i: Pick<SetMarkInput, 'reason' | 'reasons' | 'note'>): Pick<Mark, 'reason' | 'reasons' | 'note'> {
+  const codes: ReasonCode[] = i.reasons ? [...i.reasons] : i.reason ? [({ om: 'suc_khoe', gia_dinh: 'gia_dinh', khac: 'khac' } as const)[i.reason]] : [];
+  const note = i.note?.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+  return { ...reasonFields(codes), ...(note ? { note } : {}) };
 }
 
 export async function setMark(i: SetMarkInput): Promise<Mark> {
@@ -31,7 +45,7 @@ export async function setMark(i: SetMarkInput): Promise<Mark> {
     const mark: Mark = {
       sessionId: i.sessionId, studentId: i.studentId, classId: i.classId, date: i.date,
       status: i.status, by: i.by ?? 'local', source: i.source ?? 'tap', hlc: c.tick(),
-      ...(i.time ? { time: i.time } : {}), ...(i.reason ? { reason: i.reason } : {}),
+      ...(i.time ? { time: i.time } : {}), ...markReason(i),
     };
     await db.marks.put(mark);
     await db.outbox.add({ opId: crypto.randomUUID(), classId: i.classId, createdAt: Date.now(), kind: 'mark', mark });
@@ -43,7 +57,8 @@ export async function setMark(i: SetMarkInput): Promise<Mark> {
 // ---------- roster actions (P04) ----------
 export interface NewStudent { name: string; group: number; roleTag?: Student['roleTag'] }
 export const DEFAULT_SETTINGS: ClassSettings = {
-  mode: 'tap', view: 'map', groups: 4, level: 'thcs_thpt', mainSlot: 'S', seatsPerDesk: 2, desksPerColumn: 5, schoolYearStart: '09-01',
+  mode: 'tap', view: 'list', groups: 4, level: 'thcs_thpt', mainSlot: 'S', seatsPerDesk: 2, desksPerColumn: 5,
+  schoolYearStart: DEFAULT_YEAR_START, sem2Start: DEFAULT_SEM2_START, yearEnd: DEFAULT_YEAR_END,
 };
 
 const clean = (n: string) => n.replace(/\s+/g, ' ').trim();
@@ -58,12 +73,13 @@ export function defaultSeat(indexInGroup: number, group: number, seatsPerDesk: n
 export async function createClass(name: string, settings: Partial<ClassSettings>, students: NewStudent[], sample = false): Promise<LocalClass> {
   const c = await getClock();
   return db.transaction('rw', db.classes, db.students, db.outbox, db.meta, async () => {
-    const st = { ...DEFAULT_SETTINGS, ...settings };
+    const st = normalizeSettings({ ...DEFAULT_SETTINGS, ...settings });
+    const today = localDate();
     const perGroup = new Map<number, number>();
     const rows: Student[] = students.filter((s) => cleanName(s.name)).map((s, order) => {
       const i = perGroup.get(s.group) ?? 0;
       perGroup.set(s.group, i + 1);
-      return { id: newId(), classId: '', name: cleanName(s.name), group: s.group, order, seat: defaultSeat(i, s.group, st.seatsPerDesk), archived: false, hlc: c.tick(), ...(s.roleTag ? { roleTag: s.roleTag } : {}) };
+      return { id: newId(), classId: '', name: cleanName(s.name), group: s.group, order, seat: defaultSeat(i, s.group, st.seatsPerDesk), archived: false, enrolledAt: today, hlc: c.tick(), ...(s.roleTag ? { roleTag: s.roleTag } : {}) };
     });
     st.desksPerColumn = Math.max(1, Math.ceil(Math.max(0, ...perGroup.values()) / st.seatsPerDesk));
     const cls: LocalClass = { id: newId(), name: clean(name).slice(0, CLASS_NAME_MAX).trim(), settings: st, createdAt: Date.now(), hlc: c.tick(), myRole: 'owner', cursor: 0, ...(sample ? { sample: true } : {}) };
@@ -94,7 +110,7 @@ export async function addStudent(classId: string, name: string, group: number): 
     const all = await db.students.where('classId').equals(classId).toArray();
     const inGroup = all.filter((s) => s.group === group && !s.archived).length;
     const s: Student = {
-      id: newId(), classId, name: cleanName(name), group, order: Math.max(-1, ...all.map((x) => x.order)) + 1, archived: false, hlc: '',
+      id: newId(), classId, name: cleanName(name), group, order: Math.max(-1, ...all.map((x) => x.order)) + 1, archived: false, enrolledAt: localDate(), hlc: '',
       seat: defaultSeat(inGroup, group, cls?.settings.seatsPerDesk ?? 2),
     };
     await putStudent(s);
@@ -118,10 +134,14 @@ export async function updateStudent(id: string, patch: Partial<Pick<Student, 'na
   });
 }
 
-export const archiveStudent = (id: string, archived = true) =>
+/** "Chuyển khỏi lớp" (archived = true) from `date` on, default today; false brings the student back. */
+export const archiveStudent = (id: string, archived = true, date: LocalDate = localDate()) =>
   db.transaction('rw', db.students, db.outbox, db.meta, async () => {
     const cur = await db.students.get(id);
-    if (cur) await putStudent({ ...cur, archived, seat: archived ? null : cur.seat });
+    if (!cur) return;
+    const next: Student = { ...cur, archived, seat: archived ? null : cur.seat };
+    if (archived) next.archivedAt = date; else delete next.archivedAt;
+    await putStudent(next);
   });
 
 // ---------- session / mark actions (P05) ----------
@@ -150,7 +170,8 @@ export async function ensureSession(classId: string, date: string, slot: Slot, m
 export async function markStudent(i: SetMarkInput & { slot: Slot; mode: Mode }): Promise<Mark | null> {
   return db.transaction('rw', db.sessions, db.marks, db.outbox, db.meta, async () => {
     // a closed session is locked for every role until "Mở lại" (bugs-1.0 #2)
-    if ((await db.sessions.get(makeSessionId(i.classId, i.date, i.slot)))?.status === 'closed') return null;
+    const cur = await db.sessions.get(makeSessionId(i.classId, i.date, i.slot));
+    if (cur && cur.status !== 'open') return null; // closed or holiday: locked until reopened
     await ensureSession(i.classId, i.date, i.slot, i.mode);
     return setMark(i);
   });
@@ -160,6 +181,19 @@ export async function closeSession(classId: string, date: string, slot: Slot, mo
   return db.transaction('rw', db.sessions, db.outbox, db.meta, async () => {
     const s = await ensureSession(classId, date, slot, mode);
     const next: Session = { ...s, status: 'closed', closedAt: Date.now(), closedBy: by };
+    await putSession(next);
+    return next;
+  });
+}
+
+/** "Ngày nghỉ toàn lớp": one holiday session on the main slot; counts as no buổi. Marks already taken that day stay but are ignored. */
+export async function setHoliday(classId: string, date: LocalDate): Promise<Session | null> {
+  return db.transaction('rw', db.classes, db.sessions, db.outbox, db.meta, async () => {
+    const cls = await db.classes.get(classId);
+    if (!cls) return null;
+    const s = await ensureSession(classId, date, cls.settings.mainSlot, cls.settings.mode);
+    const next: Session = { ...s, status: 'holiday' };
+    delete next.closedAt; delete next.closedBy;
     await putSession(next);
     return next;
   });
@@ -231,7 +265,7 @@ export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: 
     const top = maxHlc(r);
     if (top) c.receive(top);
     const next: LocalClass = { ...local, cursor: Math.max(local.cursor, r.cursor) };
-    if (r.cls && r.cls.hlc > local.hlc) Object.assign(next, { name: r.cls.name, settings: { ...DEFAULT_SETTINGS, ...r.cls.settings }, createdAt: r.cls.createdAt, hlc: r.cls.hlc });
+    if (r.cls && r.cls.hlc > local.hlc) Object.assign(next, { name: r.cls.name, settings: normalizeSettings({ ...DEFAULT_SETTINGS, ...r.cls.settings }), createdAt: r.cls.createdAt, hlc: r.cls.hlc });
     await db.classes.put(next);
     for (const s of r.students) await lww(db.students, s.id, s);
     for (const s of r.sessions) await lww(db.sessions, s.id, s);

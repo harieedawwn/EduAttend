@@ -140,3 +140,68 @@ describe('moveSeat across tổ (bugs-1.0 #12)', () => {
     expect((await db.students.get(an.id))!.group).toBe(2);
   });
 });
+
+describe('2.0 data (P17)', () => {
+  it('setMark writes reasons plus the legacy mirror; a lone 1.1 reason is lifted to reasons', async () => {
+    const base = { sessionId: 'C1:2026-12-03:S', studentId: 'S1', classId: 'C1', date: '2026-12-03' };
+    const a = await setMark({ ...base, status: 'abs_ex', reasons: ['viec_truong', 'co_don'], note: '  Đi thi   học sinh giỏi  ' });
+    expect(a).toMatchObject({ reasons: ['viec_truong', 'co_don'], reason: 'khac', note: 'Đi thi học sinh giỏi' });
+    const b = await setMark({ ...base, studentId: 'S2', status: 'abs_ex', reason: 'om' });
+    expect(b).toMatchObject({ reasons: ['suc_khoe'], reason: 'om' });
+    const c = await setMark({ ...base, studentId: 'S3', status: 'abs_ex', reasons: ['suc_khoe', 'gia_dinh'], note: 'x'.repeat(90) });
+    expect(c.reason).toBe('om');
+    expect(c.note).toHaveLength(60);
+    const d = await setMark({ ...base, studentId: 'S4', status: 'present' });
+    expect(d.reasons).toBeUndefined();
+    expect(d.reason).toBeUndefined();
+  });
+
+  it('createClass stamps enrolledAt; archive asks a date and restore clears it', async () => {
+    const { createClass, archiveStudent } = await import('./actions');
+    const cls = await createClass('10A1', {}, [{ name: 'Lê Văn Đức', group: 1 }]);
+    expect(cls.settings).toMatchObject({ view: 'list', schoolYearStart: '09-05', sem2Start: '01-18', yearEnd: '05-31' });
+    const [s] = await db.students.where('classId').equals(cls.id).toArray();
+    expect(s!.enrolledAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await archiveStudent(s!.id, true, '2026-12-10');
+    expect(await db.students.get(s!.id)).toMatchObject({ archived: true, archivedAt: '2026-12-10', seat: null });
+    await archiveStudent(s!.id, false);
+    const back = await db.students.get(s!.id);
+    expect(back!.archived).toBe(false);
+    expect(back!.archivedAt).toBeUndefined();
+  });
+
+  it('setHoliday makes a holiday session on the main slot, locks marking, and reopen clears it', async () => {
+    const { createClass, setHoliday, markStudent, reopenSession } = await import('./actions');
+    const cls = await createClass('10A1', { mainSlot: 'C' }, [{ name: 'A', group: 1 }]);
+    const s = await setHoliday(cls.id, '2026-12-08');
+    expect(s).toMatchObject({ slot: 'C', status: 'holiday' });
+    const [st] = await db.students.where('classId').equals(cls.id).toArray();
+    const m = await markStudent({ sessionId: s!.id, studentId: st!.id, classId: cls.id, date: '2026-12-08', status: 'abs_unex', slot: 'C', mode: 'tap' });
+    expect(m).toBeNull();
+    await reopenSession(s!.id);
+    expect((await db.sessions.get(s!.id))!.status).toBe('open');
+  });
+
+  it('Dexie upgrade 2 → 3 backfills enrolledAt and archivedAt and turns view map into list', async () => {
+    const { EduDB } = await import('./schema');
+    const { default: Dexie } = await import('dexie');
+    const name = `upg${Math.random()}`;
+    const old = new Dexie(name);
+    old.version(2).stores({ classes: 'id', students: 'id, classId, [classId+group]', members: 'id, classId', sessions: 'id, classId, [classId+date]', marks: '[sessionId+studentId], sessionId, [classId+date], studentId', groupsDone: '[sessionId+group], sessionId', outbox: 'opId, classId, createdAt', meta: 'key', failedOps: 'opId, classId' });
+    const t = Date.UTC(2026, 8, 5, 5);
+    const hlcAt = (ms: number) => `${ms.toString(36).padStart(9, '0')}.000.d`;
+    await old.table('classes').put({ id: 'C1', name: '10A1', settings: { view: 'map' }, createdAt: t, hlc: '', myRole: 'owner', cursor: 0 });
+    await old.table('students').bulkPut([
+      { id: 'a', classId: 'C1', name: 'A', group: 1, order: 0, seat: null, archived: false, hlc: '' },
+      { id: 'b', classId: 'C1', name: 'B', group: 1, order: 1, seat: null, archived: true, hlc: hlcAt(Date.UTC(2026, 10, 20, 5)) },
+    ]);
+    old.close();
+    const next = new EduDB(name);
+    const [a, b] = (await next.students.toArray()).sort((x, y) => x.order - y.order);
+    expect(a!.enrolledAt).toBe('2026-09-05');
+    expect(a!.archivedAt).toBeUndefined();
+    expect(b!.archivedAt).toBe('2026-11-20');
+    expect((await next.classes.get('C1'))!.settings.view).toBe('list');
+    next.close();
+  });
+});

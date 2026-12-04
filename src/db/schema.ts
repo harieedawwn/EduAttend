@@ -1,5 +1,7 @@
-// Dexie schema, data.md §2. Database `eduattend`, version 1.
+// Dexie schema, data.md §2. Database `eduattend`.
 import Dexie, { type Table } from 'dexie';
+import { localDate } from './ids';
+import { archivedOf } from '../lib/enrolment';
 import type { FailedOp, GroupDone, LocalClass, Mark, Member, Op, Session, Student } from '../types/attendance';
 
 export interface MetaRow { key: string; value: unknown }
@@ -29,6 +31,20 @@ export class EduDB extends Dexie {
     });
     // v2 (bugs-1.0 #4): ops the server refused wait here until the user retries or drops them
     this.version(2).stores({ failedOps: 'opId, classId' });
+    // v3 (P17, data 2.0): same tables. Local backfill only (no ops): enrolledAt = class creation date,
+    // archivedAt of already-archived students = day of their last write, view 'map' → 'list'. Remote rows
+    // arriving without these fields are read the same way (lib/enrolment.ts), so devices agree.
+    this.version(3).stores({}).upgrade(async (tx) => {
+      const days = new Map<string, string>();
+      await tx.table('classes').toCollection().modify((c: LocalClass) => {
+        days.set(c.id, localDate(new Date(c.createdAt)));
+        if (c.settings.view === 'map') c.settings.view = 'list';
+      });
+      await tx.table('students').toCollection().modify((s: Student) => {
+        s.enrolledAt ??= days.get(s.classId);
+        if (s.archived && !s.archivedAt) s.archivedAt = archivedOf(s);
+      });
+    });
   }
 }
 

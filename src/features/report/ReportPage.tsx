@@ -9,6 +9,7 @@ import { hhmm, localDate } from '../../db/ids';
 import { saveFile } from '../../platform/saveFile';
 import { useLive } from '../home/useClasses';
 import { YEAR_MAX, YEAR_WARN } from '../../lib/attention';
+import { inPeriod } from '../../lib/enrolment';
 import { monthsWithSessions, monthStats, rate } from './stats';
 import { SessionView } from './SessionView';
 import type { Session } from '../../types/attendance';
@@ -30,7 +31,7 @@ export function ReportPage() {
       db.marks.where('[classId+date]').between([classId, ''], [classId, '￿']).toArray(),
       db.members.where('classId').equals(classId).toArray(),
     ]);
-    return cls ? { cls, students: students.filter((s) => !s.archived), sessions, marks, members } : null;
+    return cls ? { cls, students, sessions, marks, members } : null; // archived ones too: monthStats keeps those who still belong to the month
   }, [classId]);
   const [pick, setPick] = useState<string>();
   const [open, setOpen] = useState<Session>();
@@ -68,7 +69,7 @@ export function ReportPage() {
         <select className="input rp-month" value={key} aria-label={vi.report.pickMonth} onChange={(e) => setPick(e.target.value)}>
           {months.map((k) => <option key={k} value={k}>{vi.report.month(parseKey(k).month, parseKey(k).year)}</option>)}
         </select>
-        <Button onClick={exportXlsx} disabled={busy || !data.students.length || held === 0}><FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" /> {busy ? vi.report.exporting : vi.report.exportExcel}</Button>
+        <Button onClick={exportXlsx} disabled={busy || !stats.rows.length || held === 0}><FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" /> {busy ? vi.report.exporting : vi.report.exportExcel}</Button>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       <p className="pp-note num">{vi.report.sessionsHeld(held)}</p>
@@ -107,7 +108,7 @@ export function ReportPage() {
           </button>
         ))}
       </div>
-      <SessionView session={open} className={data.cls.name} students={data.students} marks={data.marks} onClose={() => setOpen(undefined)} />
+      <SessionView session={open} className={data.cls.name} students={open ? data.students.filter((s) => inPeriod(s, data.cls.createdAt, open.date, open.date)) : []} marks={data.marks} onClose={() => setOpen(undefined)} />
     </main>
   );
 }

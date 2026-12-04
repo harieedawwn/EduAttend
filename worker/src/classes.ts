@@ -48,9 +48,9 @@ export async function createClass(c: Ctx) {
       ...students.map((p) => {
         const s = ('ok' in p ? p.ok : null)!;
         return db.prepare(
-          `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, card_token, hlc, seq)
-           VALUES (?,?,?,?,?,?,?,?,?,?, ${SEQ})`,
-        ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.cardToken, s.hlc);
+          `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, enrolled_at, archived_at, card_token, hlc, seq)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?, ${SEQ})`,
+        ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.enrolledAt, s.archivedAt, s.cardToken, s.hlc);
       }),
       insertOwner(db, memberId, classId, ownerName, hash, c.now),
       db.prepare(`INSERT INTO codes (code_hash, kind, class_id, role, created_by) VALUES (?, 'recovery', ?, 'owner', ?)`)

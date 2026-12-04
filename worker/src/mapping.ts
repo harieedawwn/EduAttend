@@ -1,5 +1,5 @@
 // The only place where snake_case rows become camelCase domain objects (types/attendance.ts).
-import type { Class, GroupDone, Mark, Member, Session, Student } from '../../src/types/attendance';
+import type { Class, GroupDone, Mark, Member, ReasonCode, Session, Student } from '../../src/types/attendance';
 
 type Row = Record<string, unknown>;
 
@@ -14,6 +14,8 @@ export const toStudent = (r: Row, withKeys: boolean): Student => ({
   seat: r.seat ? JSON.parse(r.seat as string) : null,
   ...(r.role_tag ? { roleTag: r.role_tag as 'lop_truong' | 'to_truong' } : {}),
   archived: !!r.archived,
+  ...(r.enrolled_at ? { enrolledAt: r.enrolled_at as string } : {}),
+  ...(r.archived_at ? { archivedAt: r.archived_at as string } : {}),
   ...(withKeys && r.device_pub ? { devicePub: JSON.parse(r.device_pub as string), deviceJkt: r.device_jkt as string } : {}),
   ...(withKeys && r.card_token ? { cardToken: r.card_token as string } : {}),
   hlc: r.hlc as string,
@@ -43,6 +45,8 @@ export const toMark = (r: Row): Mark => ({
   status: r.status as Mark['status'],
   ...(r.time ? { time: r.time as string } : {}),
   ...(r.reason ? { reason: r.reason as Mark['reason'] } : {}),
+  ...(r.reasons ? { reasons: JSON.parse(r.reasons as string) as ReasonCode[] } : {}),
+  ...(r.note ? { note: r.note as string } : {}),
   by: r.by as string, source: r.source as Mark['source'], hlc: r.hlc as string,
 });
 

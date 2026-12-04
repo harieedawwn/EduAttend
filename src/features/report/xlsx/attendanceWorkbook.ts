@@ -10,7 +10,7 @@ const X = vi.report.xlsx;
 
 export interface WorkbookInput {
   cls: LocalClass;
-  students: Student[]; // active, roster order
+  students: Student[]; // whole roster incl. archived, roster order (monthStats picks the month's)
   sessions: Session[];
   marks: Mark[];
   members: Member[];
