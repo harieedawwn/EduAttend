@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T17:02Z
 Needs: P27, P28
 Touches: any (fixes only), docs/**, CLAUDE.md, HANDOFF.md, package.json, CHANGELOG.md
 Model: Sonnet 5.5 · high — verify pass: "không để lỗi hay để sót" is the user's explicit bar
