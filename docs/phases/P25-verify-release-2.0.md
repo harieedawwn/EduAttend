@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 08:22Z 2026-12-04
 Needs: P24
 Touches: any (fixes only), package.json, CHANGELOG.md
 Model: Sonnet 5.5 · high — verify pass against the spec before a public release
