@@ -1,4 +1,5 @@
 // Desktop/tablet (≥ 900 px) right panel: who is not here right now, grouped like the report. Tap a name = the same sheet.
+import { reasonText } from '../report/copyText';
 import { vi } from '../../constants/vi';
 import { isLate, type Mark, type MarkStatus, type Student } from '../../types/attendance';
 
@@ -27,7 +28,7 @@ export function SummaryPanel({ students, marks, unscanned, onPick }: Props) {
           <h2 className="ck-sum-h"><span>{g.title}</span><span className="num">{g.rows.length}</span></h2>
           {g.rows.map((s) => {
             const m = marks.get(s.id)!;
-            const sub = [isLate(m.status) ? (g.key === 'late' ? vi.mark.status[m.status] : '') : '', m.reason ? vi.mark.reasons[m.reason] : ''].filter(Boolean).join(', ');
+            const sub = [isLate(m.status) ? (g.key === 'late' ? vi.mark.status[m.status] : '') : '', reasonText(m)].filter(Boolean).join(', ');
             return (
               <button key={s.id} type="button" className="ck-sum-r" data-s={m.status} onClick={() => onPick(s)}>
                 <span className="ck-sum-n">{s.name}{sub && <span className="row-s">{sub}</span>}</span>

@@ -37,4 +37,10 @@ describe('Home card (bugs-1.0 #16)', () => {
     const { cls } = await setup();
     expect(await todayLine(cls.id, 10, D)).toBe('Chưa điểm danh');
   });
+  it('a holiday day never reads "Chưa điểm danh" (P21)', async () => {
+    const { setHoliday } = await import('../../db/actions');
+    const { cls } = await setup();
+    await setHoliday(cls.id, D);
+    expect(await todayLine(cls.id, 10, D)).toBe('Ngày nghỉ toàn lớp');
+  });
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-beta.1
+- Chấm điểm: chọn nhiều lý do cho một bạn (nghỉ: có đơn, việc gia đình, sức khỏe…; trễ: kẹt xe, hỏng xe, mưa bão…) và ghi chú một dòng
+- "Nghỉ nhiều ngày": một bạn nghỉ nhiều ngày liền, tự bỏ Chủ nhật và ngày nghỉ toàn lớp, hoàn tác một chạm
+- "Nghỉ cả lớp ngày này" (lễ, Tết, bão): không tính buổi, không hiện "Chưa điểm danh"
+- Sao chép "Báo cáo tuần" (T2–T7): sĩ số từng ngày, danh sách nghỉ P/K, tổng
+- Giáo viên một lớp thấy Sáng/Chiều, Tiết 1–10 nằm ở "Thêm buổi"; giáo viên nhiều lớp thấy Tiết trước
+
 ## 1.1.0
 - Sửa các lỗi tester gặp: sau khi chốt buổi thì chạm vào học sinh chỉ báo "đã chốt", muốn sửa phải Mở lại
 - Sổ và báo cáo Excel tính đúng buổi chiều; Cài đặt có mục "Buổi chính" (Sáng/Chiều)

@@ -3,12 +3,13 @@
 import { db, getMeta, setMeta } from './schema';
 import { localDate, newId, sessionId as makeSessionId } from './ids';
 import { NOTE_MAX, type ReasonCode } from '../types/attendance';
-import { reasonFields } from '../lib/reasons';
+import { reasonFields, reasonsOf } from '../lib/reasons';
 import { DEFAULT_SEM2_START, DEFAULT_YEAR_END, DEFAULT_YEAR_START, normalizeSettings } from '../lib/settings';
 import { newCardToken } from '../lib/qr-crypto';
 import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
 import { sortByName } from '../lib/sortVi';
+import { schoolDays } from '../lib/schoolDays';
 import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
@@ -184,6 +185,44 @@ export async function closeSession(classId: string, date: string, slot: Slot, mo
     const next: Session = { ...s, status: 'closed', closedAt: Date.now(), closedBy: by };
     await putSession(next);
     return next;
+  });
+}
+
+export interface RangeInput {
+  classId: string; studentId: string; from: LocalDate; to: LocalDate; status: 'abs_ex' | 'abs_unex';
+  reasons?: readonly ReasonCode[]; note?: string; by?: string;
+}
+/** What a range wrote, to undo it in one go: per date the mark that was there before (none = it was default-present). */
+export interface RangeResult { marks: Mark[]; before: (Mark | undefined)[]; skipped: number }
+
+/** "Nghỉ nhiều ngày": abs_ex/abs_unex on the main buổi of every school day in from..to (no Sundays, no holiday days).
+ *  Days whose buổi is already closed are left alone (counted in `skipped`). One transaction, so one undo. */
+export async function markRange(i: RangeInput): Promise<RangeResult> {
+  return db.transaction('rw', db.classes, db.sessions, db.marks, db.outbox, db.meta, async () => {
+    const out: RangeResult = { marks: [], before: [], skipped: 0 };
+    const cls = await db.classes.get(i.classId);
+    if (!cls) return out;
+    const { mainSlot, mode } = cls.settings;
+    const sessions = await db.sessions.where('classId').equals(i.classId).filter((s) => s.date >= i.from && s.date <= i.to).toArray();
+    const holidays = new Set(sessions.filter((s) => s.status === 'holiday').map((s) => s.date));
+    for (const date of schoolDays(i.from, i.to, holidays)) {
+      const sid = makeSessionId(i.classId, date, mainSlot);
+      if (sessions.find((s) => s.id === sid)?.status === 'closed') { out.skipped++; continue; }
+      await ensureSession(i.classId, date, mainSlot, mode);
+      out.before.push(await db.marks.get([sid, i.studentId]));
+      out.marks.push(await setMark({ sessionId: sid, studentId: i.studentId, classId: i.classId, date, status: i.status, by: i.by, reasons: i.reasons, note: i.note }));
+    }
+    return out;
+  });
+}
+
+/** Undo `markRange`: each day goes back to what it was (an explicit `present` when there was no mark, as a single-mark undo does). */
+export async function undoRange(r: RangeResult): Promise<void> {
+  await db.transaction('rw', db.marks, db.outbox, db.meta, async () => {
+    for (const [k, m] of r.marks.entries()) {
+      const p = r.before[k];
+      await setMark({ sessionId: m.sessionId, studentId: m.studentId, classId: m.classId, date: m.date, by: m.by, status: p?.status ?? 'present', time: p?.time, reasons: p ? reasonsOf(p) : undefined, note: p?.note });
+    }
   });
 }
 

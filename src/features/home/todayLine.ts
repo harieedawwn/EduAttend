@@ -11,6 +11,7 @@ export async function todayLine(classId: string, total: number, date = localDate
   const main = cls?.settings.mainSlot ?? 'S';
   const half = today.filter(isHalfDay);
   const sess = countedSessions(today, main)[0] ?? half.find((s) => s.slot === main) ?? half[0] ?? today[0];
+  if (today.some((s) => s.status === 'holiday')) return vi.session.holidayLine; // a holiday is never "chưa điểm danh"
   if (!sess) return vi.session.notTaken;
   const marks = await db.marks.where('sessionId').equals(sess.id).toArray();
   const here = sess.mode === 'scan' ? marks.filter((m) => !isAbsent(m.status)).length : total - marks.filter((m) => isAbsent(m.status)).length;

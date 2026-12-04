@@ -197,3 +197,37 @@ describe('app settings (P17)', () => {
     expect((await a.getSchool()).tenTruong).toBe('THPT Nguyễn Thị Minh Khai');
   });
 });
+
+describe('markRange (P21)', () => {
+  const setup = async () => {
+    const { createClass } = await import('./actions');
+    const cls = await createClass('10A1', {}, [{ name: 'Nguyễn Phạm Hoàng Bảo Ngọc', group: 1 }, { name: 'Lê Văn Bình', group: 1 }]);
+    const st = (await db.students.where('classId').equals(cls.id).toArray()).sort((a, b) => a.order - b.order);
+    return { cls, a: st[0]!, b: st[1]! };
+  };
+  it('Thu 03/12 → Tue 08/12: 5 school days, Sunday skipped, one mark each with reasons + note', async () => {
+    const { markRange } = await import('./actions');
+    const { cls, a } = await setup();
+    const r = await markRange({ classId: cls.id, studentId: a.id, from: '2026-12-03', to: '2026-12-08', status: 'abs_ex', reasons: ['suc_khoe', 'gia_dinh'], note: 'sốt' });
+    expect(r.marks.map((m) => m.date)).toEqual(['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-07', '2026-12-08']);
+    const rows = await db.marks.where('studentId').equals(a.id).toArray();
+    expect(rows).toHaveLength(5);
+    expect(rows.every((m) => m.status === 'abs_ex' && m.reasons?.join() === 'suc_khoe,gia_dinh' && m.reason === 'om' && m.note === 'sốt')).toBe(true);
+    expect((await db.sessions.where('classId').equals(cls.id).toArray()).every((s) => s.status === 'open')).toBe(true);
+  });
+  it('skips holiday days and closed buổi; undo puts every day back', async () => {
+    const { markRange, undoRange, setHoliday, closeSession, markStudent } = await import('./actions');
+    const { cls, a, b } = await setup();
+    await setHoliday(cls.id, '2026-12-04');
+    await closeSession(cls.id, '2026-12-05', 'S', 'tap');
+    await markStudent({ sessionId: `${cls.id}:2026-12-07:S`, classId: cls.id, date: '2026-12-07', slot: 'S', mode: 'tap', studentId: a.id, status: 'late_ex', time: '07:30' });
+    const r = await markRange({ classId: cls.id, studentId: a.id, from: '2026-12-03', to: '2026-12-08', status: 'abs_unex' });
+    expect(r.marks.map((m) => m.date)).toEqual(['2026-12-03', '2026-12-07', '2026-12-08']);
+    expect(r.skipped).toBe(1);
+    await undoRange(r);
+    const mine = await db.marks.where('studentId').equals(a.id).toArray();
+    expect(mine.filter((m) => m.status !== 'present').map((m) => [m.date, m.status])).toEqual([['2026-12-07', 'late_ex']]);
+    expect(mine.find((m) => m.date === '2026-12-07')?.time).toBe('07:30');
+    expect(await db.marks.where('studentId').equals(b.id).count()).toBe(0); // other students untouched
+  });
+});

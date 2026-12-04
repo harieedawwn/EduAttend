@@ -16,6 +16,7 @@ interface FooterProps {
 
 export function SessionFooter(p: FooterProps) {
   const closed = p.session?.status === 'closed';
+  if (p.session?.status === 'holiday') return null; // a holiday day is not marked or closed
   let body;
   if (p.role === 'group') {
     if (closed) return null;

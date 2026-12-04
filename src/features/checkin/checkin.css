@@ -97,3 +97,16 @@
 .ck-sumline { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); font-weight: 500; overflow-wrap: anywhere; }
 .ck-only { min-height: 36px; padding: 0 var(--s3); border-radius: 999px; /* slop-ok: filter chip is an allowed pill use */ background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); font-weight: 500; }
 .ck-only[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+
+/* reasons + note (P21) */
+.mk-why { display: grid; gap: var(--s2); }
+.mk-why .mk-lab { margin: 0; }
+.mk-why .field { margin: 0; }
+.mk-range { min-height: 44px; border-radius: var(--r-md); background: transparent; color: var(--ink-2); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.rg-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.rg-info { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.hd-banner { margin: 0 var(--s4) var(--s2); padding: var(--s3); border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.hd-banner span { flex: 1 1 12ch; }
+.dm-list { display: grid; gap: var(--s2); }
+.dm-list button { min-height: 52px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); font-weight: 500; text-align: left; padding: 0 var(--s4); }
+.rg-row .field { min-width: 0; } .rg-row .input { min-width: 0; width: 100%; padding-inline: var(--s2); }
