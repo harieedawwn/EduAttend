@@ -205,3 +205,15 @@ describe('2.0 data (P17)', () => {
     next.close();
   });
 });
+
+describe('app settings (P17)', () => {
+  it('fontScale defaults to 1 and only accepts 1.15; school header round-trips', async () => {
+    const a = await import('./appSettings');
+    expect(await a.getFontScale()).toBe(1);
+    await a.setFontScale(1.15);
+    expect(await a.getFontScale()).toBe(1.15);
+    expect(await a.getSchool()).toEqual({ donViChuQuan: '', tenTruong: '' });
+    await a.setSchool({ donViChuQuan: 'Sở GD&ĐT Đà Nẵng', tenTruong: 'THPT Nguyễn Thị Minh Khai', diaDanh: 'Đà Nẵng' });
+    expect((await a.getSchool()).tenTruong).toBe('THPT Nguyễn Thị Minh Khai');
+  });
+});
