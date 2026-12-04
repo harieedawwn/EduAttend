@@ -13,10 +13,9 @@ export async function buildBackup(now = new Date()): Promise<BackupFile> {
   const classes: BackupClass[] = [];
   for (const c of await db.classes.toArray()) {
     const { token: _t, cursor: _c, ...cls } = c;
-    const sids = (await db.sessions.where('classId').equals(c.id).primaryKeys()) as string[];
     classes.push({
       cls, students: await db.students.where('classId').equals(c.id).toArray(), members: await db.members.where('classId').equals(c.id).toArray(),
-      sessions: await db.sessions.where('classId').equals(c.id).toArray(), groupsDone: await db.groupsDone.where('sessionId').anyOf(sids).toArray(),
+      sessions: await db.sessions.where('classId').equals(c.id).toArray(),
       marks: await db.marks.where('[classId+date]').between([c.id, ''], [c.id, '￿']).toArray(),
     });
   }
@@ -31,7 +30,7 @@ export function parseBackup(text: string): BackupFile | null {
   if (!b || b.app !== 'EduAttend' || b.v !== BACKUP_VERSION || !Array.isArray(b.classes)) return null;
   for (const c of b.classes) {
     if (!c?.cls?.id || typeof c.cls.name !== 'string' || !c.cls.settings) return null;
-    for (const k of ['students', 'members', 'sessions', 'marks', 'groupsDone'] as const) if (!Array.isArray(c[k])) return null;
+    for (const k of ['students', 'members', 'sessions', 'marks'] as const) if (!Array.isArray(c[k])) return null;
   }
   return b as BackupFile;
 }

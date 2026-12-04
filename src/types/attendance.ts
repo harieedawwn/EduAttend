@@ -6,8 +6,7 @@ export type Hlc = string; // see src/sync/hlc.ts; compares lexicographically
 export type LocalDate = string; // yyyy-mm-dd, local time
 export type HHmm = string; // "07:18"
 
-export type Role = 'owner' | 'class' | 'group'; // old stored 'student' (removed in 2.1) is treated as revoked
-export type Mode = 'tap' | 'group'; // 'scan' (removed in 2.1) may still be stored; it reads as 'tap'
+export type Role = 'owner' | 'class'; // old stored 'group' / 'student' (removed in 2.1) are treated as revoked
 /** 2.0: 'list' | 'group'. 'map' is the 1.x seat map: never written any more, read as 'list' (lib/settings.ts). */
 export type View = 'list' | 'group' | 'map';
 export type Level = 'tieu_hoc' | 'thcs_thpt' | 'khac';
@@ -23,7 +22,6 @@ export const NOTE_MAX = 60;
 export type MarkSource = 'tap' | 'scan' | 'card' | 'bulk'; // 'scan'/'card' are only read from old data
 
 export interface ClassSettings {
-  mode: Mode;
   view: View;
   groups: number; // 2..6
   level: Level; // controls the 45-buổi warning (THCS/THPT only)
@@ -46,7 +44,6 @@ export interface Class {
 /** Client-only view of a class on this device */
 export interface LocalClass extends Class {
   myRole: Role;
-  myGroup?: number;
   myMemberId?: Id;
   token?: string; // bearer token; absent = local-only class
   cursor: number; // last server seq pulled
@@ -90,7 +87,7 @@ export interface Session {
   classId: Id;
   date: LocalDate;
   slot: Slot;
-  mode: Mode;
+  mode: 'tap'; // wire field kept for the Worker; older rows may hold 'scan' / 'group', both read as tap
   status: 'open' | 'closed' | 'holiday'; // holiday = ngày nghỉ toàn lớp: not a buổi, never "chưa điểm danh"
   closedAt?: number;
   closedBy?: Id;
@@ -112,20 +109,9 @@ export interface Mark {
   hlc: Hlc;
 }
 
-export interface GroupDone {
-  sessionId: string;
-  group: number;
-  classId: Id;
-  done: boolean;
-  by: Id;
-  at: number;
-  hlc: Hlc;
-}
-
 export type Op =
   | { opId: string; classId: Id; createdAt: number; kind: 'mark'; mark: Mark }
   | { opId: string; classId: Id; createdAt: number; kind: 'session'; session: Session }
-  | { opId: string; classId: Id; createdAt: number; kind: 'groupDone'; groupDone: GroupDone }
   | { opId: string; classId: Id; createdAt: number; kind: 'student'; student: Student }
   | { opId: string; classId: Id; createdAt: number; kind: 'class'; cls: Pick<Class, 'id' | 'name' | 'settings' | 'hlc'> };
 
@@ -141,7 +127,6 @@ export interface SyncResponse {
   members: Member[];
   sessions: Session[];
   marks: Mark[];
-  groupsDone: GroupDone[];
   rejected: { opId: string; reason: string }[];
   /** P18 */
   enc?: boolean;

@@ -62,7 +62,7 @@ describe('backup / restore', () => {
     const cls = await createClass('10A1', {}, names(45));
     await db.classes.update(cls.id, { token: 'secret-token', cursor: 7 });
     const kids = await db.students.where('classId').equals(cls.id).toArray();
-    await markStudent({ classId: cls.id, studentId: kids[0]!.id, sessionId: `${cls.id}:2026-12-03:S`, date: '2026-12-03', status: 'abs_ex', slot: 'S', mode: 'tap', reasons: ['suc_khoe'], note: 'sốt cao' });
+    await markStudent({ classId: cls.id, studentId: kids[0]!.id, sessionId: `${cls.id}:2026-12-03:S`, date: '2026-12-03', status: 'abs_ex', slot: 'S', reasons: ['suc_khoe'], note: 'sốt cao' });
     const before = { students: await db.students.toArray(), marks: await db.marks.toArray(), sessions: await db.sessions.toArray() };
     const file = JSON.stringify(await buildBackup());
     expect(file).not.toContain('secret-token');
@@ -110,7 +110,7 @@ describe('new year', () => {
   it('closed class stays readable but refuses new marks', async () => {
     const cls = await createClass('10A1', {}, names(5));
     const [s0] = await db.students.where('classId').equals(cls.id).toArray();
-    const i = { classId: cls.id, studentId: s0!.id, sessionId: `${cls.id}:2026-12-03:S`, date: '2026-12-03', status: 'abs_ex' as const, slot: 'S' as const, mode: 'tap' as const };
+    const i = { classId: cls.id, studentId: s0!.id, sessionId: `${cls.id}:2026-12-03:S`, date: '2026-12-03', status: 'abs_ex' as const, slot: 'S' as const };
     expect(await markStudent(i)).not.toBeNull();
     await closeYear([cls.id]);
     expect(await markStudent({ ...i, date: '2026-12-04', sessionId: `${cls.id}:2026-12-04:S` })).toBeNull();

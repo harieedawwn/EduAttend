@@ -2,7 +2,7 @@
 import Dexie, { type Table } from 'dexie';
 import { localDate } from './ids';
 import { archivedOf } from '../lib/enrolment';
-import type { FailedOp, GroupDone, LocalClass, Mark, Member, Op, Session, Student } from '../types/attendance';
+import type { FailedOp, LocalClass, Mark, Member, Op, Session, Student } from '../types/attendance';
 
 export interface MetaRow { key: string; value: unknown }
 
@@ -12,7 +12,6 @@ export class EduDB extends Dexie {
   members!: Table<Member, string>;
   sessions!: Table<Session, string>;
   marks!: Table<Mark, [string, string]>;
-  groupsDone!: Table<GroupDone, [string, number]>;
   outbox!: Table<Op, string>;
   failedOps!: Table<FailedOp, string>;
   meta!: Table<MetaRow, string>;
@@ -25,7 +24,6 @@ export class EduDB extends Dexie {
       members: 'id, classId',
       sessions: 'id, classId, [classId+date]',
       marks: '[sessionId+studentId], sessionId, [classId+date], studentId',
-      groupsDone: '[sessionId+group], sessionId',
       outbox: 'opId, classId, createdAt',
       meta: 'key',
     });
@@ -45,6 +43,8 @@ export class EduDB extends Dexie {
         if (s.archived && !s.archivedAt) s.archivedAt = archivedOf(s);
       });
     });
+    // v4 (P28, 2.1): the tổ-trưởng "xong tổ" store is gone; nothing else changes
+    this.version(4).stores({ groupsDone: null });
   }
 }
 

@@ -42,9 +42,9 @@ async function teacherWithClass() {
   return cls.id;
 }
 
-async function join(device: string, classId: string, role: 'class' | 'group', group?: number) {
+async function join(device: string, classId: string, role: 'class' | 'owner') {
   use('A'); // the owner device makes the code and wraps the class key with it (P18)
-  const inv = await m.share.createInvite(classId, role === 'group' ? { role, group: group! } : { role }, 'x');
+  const inv = await m.share.createInvite(classId, { role }, 'x');
   expect(inv.ok).toBe(true);
   const code = inv.data!.code;
   use(device);
@@ -54,7 +54,7 @@ async function join(device: string, classId: string, role: 'class' | 'group', gr
 }
 
 const markOf = (classId: string, studentId: string, status: Mark['status'], by: string) =>
-  m.actions.markStudent({ sessionId: sid(classId), classId, date: '2026-12-03', slot: 'S', mode: 'tap', studentId, status, by });
+  m.actions.markStudent({ sessionId: sid(classId), classId, date: '2026-12-03', slot: 'S', studentId, status, by });
 
 describe('sync between devices', () => {
   it('shares a class, joins on a second phone and receives the whole roster', async () => {
@@ -101,21 +101,18 @@ describe('sync between devices', () => {
     expect(server.marks.size).toBe(45);
   });
 
-  it('a tổ trưởng cannot mark another tổ: the op is rejected and leaves the queue', async () => {
+  it('a lớp trưởng cannot edit the roster: the op is rejected and leaves the queue', async () => {
     const id = await teacherWithClass();
-    const b = await join('B', id, 'group', 2);
-    expect(b.myGroup).toBe(2);
+    await join('B', id, 'class');
     const all = await m.schema.db.students.where('classId').equals(id).toArray();
-    const mine = all.find((s) => s.group === 2)!, other = all.find((s) => s.group === 3)!;
-    await markOf(id, mine.id, 'abs_ex', b.myMemberId!);
-    await markOf(id, other.id, 'abs_ex', b.myMemberId!);
+    await m.actions.updateStudent(all[0]!.id, { name: 'Sửa trái quyền' });
     await m.engine.syncClass(id, true);
-    expect([...server.marks.values()].map((r) => r.v.studentId)).toEqual([mine.id]);
+    expect([...server.students.values()].find((r) => r.v.id === all[0]!.id)!.v.name).not.toBe('Sửa trái quyền');
     expect(await m.schema.db.outbox.count()).toBe(0);
     // bugs-1.0 #4: the refused op is kept for the user, not deleted silently
     const failed = await m.schema.db.failedOps.toArray();
     expect(failed).toHaveLength(1);
-    expect(failed[0]).toMatchObject({ kind: 'mark', reason: expect.any(String) });
+    expect(failed[0]).toMatchObject({ kind: 'student', reason: expect.any(String) });
     // "Thử lại" puts it back in the outbox, "Bỏ" forgets it
     await m.actions.retryFailedOps(id);
     expect(await m.schema.db.failedOps.count()).toBe(0);

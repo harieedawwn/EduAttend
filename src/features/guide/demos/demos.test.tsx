@@ -8,13 +8,12 @@ import type { DemoCtx } from './kit';
 import * as Mark from './MarkDemo';
 import * as Undo from './UndoDemo';
 import * as Close from './CloseDemo';
-import * as GroupDone from './GroupDoneDemo';
 import * as Share from './ShareDemo';
 import * as Offline from './OfflineDemo';
 
 const DEMOS: [string, ComponentType<{ ctx: DemoCtx }>, number][] = [
   ['mark', Mark.MarkDemo, Mark.LENGTH], ['undo', Undo.UndoDemo, Undo.LENGTH], ['close', Close.CloseDemo, Close.LENGTH],
-  ['groupDone', GroupDone.GroupDoneDemo, GroupDone.LENGTH], ['share', Share.ShareDemo, Share.LENGTH],
+  ['share', Share.ShareDemo, Share.LENGTH],
   ['offline', Offline.OfflineDemo, Offline.LENGTH],
 ];
 

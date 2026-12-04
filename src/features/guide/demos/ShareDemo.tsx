@@ -1,4 +1,4 @@
-// Card "Giao cho lớp trưởng, tổ trưởng": invite sheet → finger picks "Quản lý cả lớp" → code 7K4M-9PQ2 appears;
+// Card "Giao cho lớp trưởng": invite sheet → finger picks "Quản lý cả lớp" → code 7K4M-9PQ2 appears;
 // then a second, smaller phone (the lớp trưởng's) marks a row and both counts change.
 import { useMemo, useRef } from 'react';
 import { renderSVG } from 'uqr';
@@ -10,7 +10,7 @@ import { NO_FLAGS, Phone, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, 
 import '../../people/people.css';
 
 const WHO = STUDENTS[20]!;
-const ROLES = [vi.people.roleClass, vi.people.roleGroup(1), vi.people.roleGroup(2), vi.people.roleGroup(3)];
+const ROLES = [vi.people.roleClass, vi.people.roleOwnerDevice];
 export const LENGTH = 5000;
 const noop = () => {};
 

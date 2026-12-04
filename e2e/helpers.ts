@@ -40,7 +40,6 @@ export async function createClass(p: Page, name: string, groups: string[][]): Pr
   await p.goto('/');
   await btn(p, 'Giáo viên').click();
   await btn(p, '1 lớp').click();
-  await btn(p, 'Chạm nhanh').click();
   await btn(p, 'THCS, THPT').click();
   await p.getByRole('textbox', { name: 'Tên lớp' }).fill(name);
   for (let g = 0; g < groups.length; g++) {
@@ -58,7 +57,7 @@ export async function createClass(p: Page, name: string, groups: string[][]): Pr
   return /#\/c\/([^/]+)$/.exec(p.url())![1]!;
 }
 
-/** Owner: invite code for a role label ("Quản lý cả lớp", "Quản lý Tổ 2"…). */
+/** Owner: invite code for a role label ("Quản lý cả lớp"…). */
 export async function makeInvite(p: Page, classId: string, role: string): Promise<string> {
   await go(p, `/c/${classId}/people`);
   await btn(p, 'Tạo mã mời').click();

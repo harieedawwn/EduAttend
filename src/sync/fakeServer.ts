@@ -1,7 +1,7 @@
 // Test double of the Worker (data.md §4–§6): same contract — one seq bump per request, LWW by hlc, seen opIds,
 // role checks with `rejected`, cursor pull, revoke → 401. Only the integration test imports this.
 import { hashCode } from '../crypto/codes';
-import type { Class, GroupDone, Mark, Member, Op, Session, Student } from '../types/attendance';
+import type { Class, Mark, Member, Op, Session, Student } from '../types/attendance';
 
 interface Row<T> { v: T; seq: number }
 interface M { member: Member; token: string; keyPub?: JsonWebKey; keyWrapped?: unknown }
@@ -14,9 +14,8 @@ export class FakeServer {
   students = new Map<string, Row<Student>>();
   sessions = new Map<string, Row<Session>>();
   marks = new Map<string, Row<Mark>>();
-  groups = new Map<string, Row<GroupDone>>();
   members = new Map<string, M>(); // by token
-  invites = new Map<string, { classId: string; role: Member['role']; group?: number; wrapped?: string }>();
+  invites = new Map<string, { classId: string; role: Member['role']; wrapped?: string }>();
   encBy = new Map<string, string>(); // classId → member whose device made K
   migrating = new Set<string>();
   enc = new Set<string>(); // P18: encrypted classes (the double checks hasKey like the Worker, not the ciphertext)
@@ -27,15 +26,15 @@ export class FakeServer {
 
   private id = () => `M${(++this.n).toString().padStart(9, '0')}`;
   private res = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-  private add(classId: string, name: string, role: Member['role'], group?: number) {
+  private add(classId: string, name: string, role: Member['role']) {
     const token = `tok${this.id()}${'x'.repeat(20)}`;
-    const member: Member = { id: this.id(), classId, name, role, createdAt: Date.now(), ...(group ? { group } : {}) };
+    const member: Member = { id: this.id(), classId, name, role, createdAt: Date.now() };
     this.members.set(token, { member, token });
     return { token, member };
   }
-  invite(classId: string, role: Member['role'], group?: number) {
+  invite(classId: string, role: Member['role']) {
     const code = `INV${this.id()}`.slice(0, 8);
-    this.invites.set(code, { classId, role, group });
+    this.invites.set(code, { classId, role });
     return code;
   }
   revoke(memberId: string) { for (const m of this.members.values()) if (m.member.id === memberId) m.member.revokedAt = Date.now(); }
@@ -51,7 +50,7 @@ export class FakeServer {
       cursor: this.seq, more: false,
       ...(c && c.seq > cursor ? { cls: c.v } : {}),
       students: after(this.students).map((r) => r.v), sessions: after(this.sessions).map((r) => r.v),
-      marks: after(this.marks).map((r) => r.v), groupsDone: after(this.groups).map((r) => r.v),
+      marks: after(this.marks).map((r) => r.v),
       members: [...this.members.values()].map((m) => m.member).filter((m) => m.classId === classId),
     };
   }
@@ -60,16 +59,11 @@ export class FakeServer {
     if (op.kind === 'mark') {
       const s = this.students.get(op.mark.studentId)?.v;
       if (!s || s.classId !== me.classId) return 'not_found';
-      if (!(owner || me.role === 'class' || (me.role === 'group' && s.group === me.group))) return 'forbidden';
+      if (!(owner || me.role === 'class')) return 'forbidden';
       this.upsert(this.marks, `${op.mark.sessionId}|${op.mark.studentId}`, op.mark);
     } else if (op.kind === 'session') {
-      // like the Worker: a tổ trưởng may open a session that doesn't exist yet, never change one
-      if (!(owner || me.role === 'class') && !(me.role === 'group' && op.session.status === 'open')) return 'forbidden';
-      if (me.role === 'group' && this.sessions.has(op.session.id)) return null;
+      if (!(owner || me.role === 'class')) return 'forbidden';
       this.upsert(this.sessions, op.session.id, op.session);
-    } else if (op.kind === 'groupDone') {
-      if (!(owner || me.role === 'class' || me.group === op.groupDone.group)) return 'forbidden';
-      this.upsert(this.groups, `${op.groupDone.sessionId}|${op.groupDone.group}`, op.groupDone);
     } else if (op.kind === 'student') {
       if (!owner) return 'forbidden';
       this.upsert(this.students, op.student.id, op.student);
@@ -127,16 +121,16 @@ export class FakeServer {
       if (!inv) return this.res(404, { error: 'invalid_code', message: 'x' });
       this.invites.delete(k);
       this.seq++;
-      const a = this.add(inv.classId, body.name ?? '', inv.role, inv.group);
+      const a = this.add(inv.classId, body.name ?? '', inv.role);
       const enc = this.enc.has(inv.classId);
-      return this.res(200, { classId: inv.classId, token: a.token, memberId: a.member.id, role: inv.role, enc, ...(inv.wrapped ? { wrapped: inv.wrapped } : {}), ...(inv.group ? { group: inv.group } : {}), ...this.pull(inv.classId, 0) });
+      return this.res(200, { classId: inv.classId, token: a.token, memberId: a.member.id, role: inv.role, enc, ...(inv.wrapped ? { wrapped: inv.wrapped } : {}), ...this.pull(inv.classId, 0) });
     }
     const m = token ? this.members.get(token)?.member : undefined;
     if (!m) return this.res(401, { error: 'unauthorized', message: 'x' });
     if (m.revokedAt) return this.res(401, { error: 'revoked', message: 'x' });
     const enc = this.enc.has(m.classId);
     if (path === `/classes/${m.classId}/invites`) { // P18: the device made the code; only its hash would reach the Worker
-      this.invites.set(body.hash, { classId: m.classId, role: body.role, group: body.group, wrapped: body.wrapped });
+      this.invites.set(body.hash, { classId: m.classId, role: body.role, wrapped: body.wrapped });
       return this.res(200, { expiresAt: Date.now() + 3_600_000 });
     }
     const me = this.members.get(token!)!;

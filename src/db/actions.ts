@@ -10,7 +10,7 @@ import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
 import { sortByName } from '../lib/sortVi';
 import { isSunday as isSundayDate, schoolDays } from '../lib/schoolDays';
-import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Session, Slot, Student, SyncResponse } from '../types/attendance';
+import type { ClassSettings, FailedOp, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Op, Reason, Role, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
 
@@ -59,7 +59,7 @@ export async function setMark(i: SetMarkInput): Promise<Mark> {
 // ---------- roster actions (P04) ----------
 export interface NewStudent { name: string; group: number; roleTag?: Student['roleTag'] }
 export const DEFAULT_SETTINGS: ClassSettings = {
-  mode: 'tap', view: 'list', groups: 4, level: 'thcs_thpt', mainSlot: 'S', seatsPerDesk: 2, desksPerColumn: 5,
+  view: 'list', groups: 4, level: 'thcs_thpt', mainSlot: 'S', seatsPerDesk: 2, desksPerColumn: 5,
   schoolYearStart: DEFAULT_YEAR_START, sem2Start: DEFAULT_SEM2_START, yearEnd: DEFAULT_YEAR_END,
 };
 
@@ -157,32 +157,32 @@ async function putSession(s: Session) {
 }
 
 /** The session row for class+date+slot, created (open) if missing. */
-export async function ensureSession(classId: string, date: string, slot: Slot, mode: Mode): Promise<Session> {
+export async function ensureSession(classId: string, date: string, slot: Slot): Promise<Session> {
   return db.transaction('rw', db.sessions, db.outbox, db.meta, async () => {
     const id = makeSessionId(classId, date, slot);
     const cur = await db.sessions.get(id);
     if (cur) return cur;
-    const s: Session = { id, classId, date, slot, mode, status: 'open', hlc: '' };
+    const s: Session = { id, classId, date, slot, mode: 'tap', status: 'open', hlc: '' };
     await putSession(s);
     return s;
   });
 }
 
 /** Mark one student; creates the session first when needed. Same transaction, so a reload never sees half. */
-export async function markStudent(i: SetMarkInput & { slot: Slot; mode: Mode }): Promise<Mark | null> {
+export async function markStudent(i: SetMarkInput & { slot: Slot }): Promise<Mark | null> {
   return db.transaction('rw', db.classes, db.sessions, db.marks, db.outbox, db.meta, async () => {
     if ((await db.classes.get(i.classId))?.yearClosed) return null; // P24: last year's class is read-only
     // a closed session is locked for every role until "Mở lại" (bugs-1.0 #2)
     const cur = await db.sessions.get(makeSessionId(i.classId, i.date, i.slot));
     if (cur && cur.status !== 'open') return null; // closed or holiday: locked until reopened
-    await ensureSession(i.classId, i.date, i.slot, i.mode);
+    await ensureSession(i.classId, i.date, i.slot);
     return setMark(i);
   });
 }
 
-export async function closeSession(classId: string, date: string, slot: Slot, mode: Mode, by = 'local'): Promise<Session> {
+export async function closeSession(classId: string, date: string, slot: Slot, by = 'local'): Promise<Session> {
   return db.transaction('rw', db.sessions, db.outbox, db.meta, async () => {
-    const s = await ensureSession(classId, date, slot, mode);
+    const s = await ensureSession(classId, date, slot);
     const next: Session = { ...s, status: 'closed', closedAt: Date.now(), closedBy: by };
     await putSession(next);
     return next;
@@ -203,13 +203,13 @@ export async function markRange(i: RangeInput): Promise<RangeResult> {
     const out: RangeResult = { marks: [], before: [], skipped: 0 };
     const cls = await db.classes.get(i.classId);
     if (!cls || cls.yearClosed) return out;
-    const { mainSlot, mode } = cls.settings;
+    const { mainSlot } = cls.settings;
     const sessions = await db.sessions.where('classId').equals(i.classId).filter((s) => s.date >= i.from && s.date <= i.to).toArray();
     const holidays = new Set(sessions.filter((s) => s.status === 'holiday').map((s) => s.date));
     for (const date of schoolDays(i.from, i.to, holidays)) {
       const sid = makeSessionId(i.classId, date, mainSlot);
       if (sessions.find((s) => s.id === sid)?.status === 'closed') { out.skipped++; continue; }
-      await ensureSession(i.classId, date, mainSlot, mode);
+      await ensureSession(i.classId, date, mainSlot);
       out.before.push(await db.marks.get([sid, i.studentId]));
       out.marks.push(await setMark({ sessionId: sid, studentId: i.studentId, classId: i.classId, date, status: i.status, by: i.by, reasons: i.reasons, note: i.note }));
     }
@@ -239,7 +239,7 @@ export async function editCells(classId: string, edits: readonly CellEdit[], by 
     const out: RangeResult = { marks: [], before: [], skipped: 0 };
     const cls = await db.classes.get(classId);
     if (!cls || cls.yearClosed) return out;
-    const { mainSlot, mode } = cls.settings;
+    const { mainSlot } = cls.settings;
     const dates = [...new Set(edits.map((e) => e.date))];
     const target = new Map<LocalDate, string>();
     for (const date of dates) {
@@ -249,7 +249,7 @@ export async function editCells(classId: string, edits: readonly CellEdit[], by 
       const counted = half.filter((s) => s.status === 'closed').sort((a, b) => (a.slot === mainSlot ? -1 : b.slot === mainSlot ? 1 : 0))[0];
       let sid = counted?.id ?? half.find((s) => s.slot === mainSlot)?.id;
       if (!sid) {
-        const s = await ensureSession(classId, date, mainSlot, mode);
+        const s = await ensureSession(classId, date, mainSlot);
         if (date < today) await putSession({ ...s, status: 'closed', closedAt: Date.now(), closedBy: by });
         sid = s.id;
       }
@@ -276,7 +276,7 @@ export async function setHoliday(classId: string, date: LocalDate): Promise<Sess
   return db.transaction('rw', db.classes, db.sessions, db.outbox, db.meta, async () => {
     const cls = await db.classes.get(classId);
     if (!cls || cls.yearClosed) return null;
-    const s = await ensureSession(classId, date, cls.settings.mainSlot, cls.settings.mode);
+    const s = await ensureSession(classId, date, cls.settings.mainSlot);
     const next: Session = { ...s, status: 'holiday' };
     delete next.closedAt; delete next.closedBy;
     await putSession(next);
@@ -291,19 +291,6 @@ export async function reopenSession(id: string): Promise<void> {
     const next: Session = { ...s, status: 'open' };
     delete next.closedAt; delete next.closedBy;
     await putSession(next);
-  });
-}
-
-/** Tổ trưởng: "Xong tổ N" (done=false undoes it). */
-export async function setGroupDone(classId: string, date: string, slot: Slot, mode: Mode, group: number, done: boolean, by = 'local'): Promise<GroupDone> {
-  return db.transaction('rw', db.sessions, db.groupsDone, db.outbox, db.meta, async () => {
-    const s = await ensureSession(classId, date, slot, mode);
-    const c = await getClock();
-    const g: GroupDone = { sessionId: s.id, group, classId, done, by, at: Date.now(), hlc: c.tick() };
-    await db.groupsDone.put(g);
-    await db.outbox.add({ opId: crypto.randomUUID(), classId, createdAt: Date.now(), kind: 'groupDone', groupDone: g });
-    await setMeta('hlc', c.state);
-    return g;
   });
 }
 
@@ -322,7 +309,7 @@ export async function renumberByName(classId: string): Promise<void> {
 /** Biggest HLC among the pulled rows; lexicographic order = HLC order, so one receive() is enough. */
 function maxHlc(r: SyncResponse): string {
   let m = r.cls?.hlc ?? '';
-  for (const l of [r.students, r.sessions, r.marks, r.groupsDone]) for (const x of l) if (x.hlc > m) m = x.hlc;
+  for (const l of [r.students, r.sessions, r.marks]) for (const x of l) if (x.hlc > m) m = x.hlc;
   return m;
 }
 
@@ -335,7 +322,7 @@ async function lww<T extends { hlc: string }>(t: { get(k: never): Promise<T | un
 /** Apply one sync response to IndexedDB in one transaction: LWW merge, hlc.receive, drop acknowledged ops, move the cursor. */
 export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: string[] = []): Promise<void> {
   const c = await getClock();
-  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.failedOps, db.meta], async () => {
+  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.outbox, db.failedOps, db.meta], async () => {
     const local = await db.classes.get(classId);
     if (!local) return;
     const top = maxHlc(r);
@@ -346,7 +333,6 @@ export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: 
     for (const s of r.students) await lww(db.students, s.id, s);
     for (const s of r.sessions) await lww(db.sessions, s.id, s);
     for (const m of r.marks) await lww(db.marks, [m.sessionId, m.studentId], m);
-    for (const g of r.groupsDone) await lww(db.groupsDone, [g.sessionId, g.group], g);
     if (r.members.length) await db.members.bulkPut(r.members); // server is the only writer: plain replace
     if (ackedOpIds.length) {
       // refused ops are kept for the user (retry / drop), not silently deleted
@@ -362,13 +348,13 @@ export async function applyRemote(classId: string, r: SyncResponse, ackedOpIds: 
 export const replaceMembers = (classId: string, list: Member[]) =>
   db.transaction('rw', db.members, async () => { await db.members.where('classId').equals(classId).delete(); await db.members.bulkPut(list); });
 
-export interface RemoteAccess { classId: string; token: string; memberId: string; role: Role; group?: number }
+export interface RemoteAccess { classId: string; token: string; memberId: string; role: Role }
 
 /** This device joins (or recovers) a class made elsewhere: empty shell, then the first snapshot. */
 export async function addRemoteClass(a: RemoteAccess, first: SyncResponse): Promise<void> {
   await db.classes.put({
     id: a.classId, name: first.cls?.name ?? '', settings: DEFAULT_SETTINGS, createdAt: first.cls?.createdAt ?? Date.now(), hlc: '',
-    myRole: a.role, myMemberId: a.memberId, token: a.token, cursor: 0, ...(a.group ? { myGroup: a.group } : {}),
+    myRole: a.role, myMemberId: a.memberId, token: a.token, cursor: 0,
   });
   await applyRemote(a.classId, first);
 }
@@ -412,10 +398,8 @@ export async function updateClassSettings(classId: string, patch: Partial<ClassS
 
 /** "Xoá lớp khỏi máy này": local rows only; the server copy (and other members) are untouched. */
 export const removeClassFromDevice = (classId: string) =>
-  db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.failedOps, db.meta], async () => {
-    const sids = (await db.sessions.where('classId').equals(classId).primaryKeys()) as string[];
+  db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.outbox, db.failedOps, db.meta], async () => {
     await db.marks.where('[classId+date]').between([classId, ''], [classId, '\uffff']).delete();
-    await db.groupsDone.where('sessionId').anyOf(sids).delete();
     await db.sessions.where('classId').equals(classId).delete();
     await db.students.where('classId').equals(classId).delete();
     await db.members.where('classId').equals(classId).delete();
@@ -426,7 +410,7 @@ export const removeClassFromDevice = (classId: string) =>
   });
 
 // ---------- backup / restore, new school year (P24, spec v2 §7) ----------
-export interface BackupClass { cls: Omit<LocalClass, 'token' | 'cursor'>; students: Student[]; members: Member[]; sessions: Session[]; marks: Mark[]; groupsDone: GroupDone[] }
+export interface BackupClass { cls: Omit<LocalClass, 'token' | 'cursor'>; students: Student[]; members: Member[]; sessions: Session[]; marks: Mark[] }
 export interface RestoreResult { classes: number; added: number; kept: number }
 
 /** Restore merges row by row, larger hlc wins (never overwrites newer). Classes new to this device come back as local
@@ -434,7 +418,7 @@ export interface RestoreResult { classes: number; added: number; kept: number }
 export async function mergeBackup(list: readonly BackupClass[]): Promise<RestoreResult> {
   const c = await getClock();
   const res: RestoreResult = { classes: 0, added: 0, kept: 0 };
-  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.meta], async () => {
+  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.outbox, db.meta], async () => {
     for (const b of list) {
       let local = await db.classes.get(b.cls.id);
       if (!local) { local = { ...b.cls, cursor: 0, myRole: 'owner' } as LocalClass; delete local.myMemberId; await db.classes.put(local); }
@@ -453,9 +437,8 @@ export async function mergeBackup(list: readonly BackupClass[]): Promise<Restore
       for (const r of b.students) await take(db.students, r.id, r, (x) => ({ ...base, opId: id(), kind: 'student', student: x }));
       for (const r of b.sessions) await take(db.sessions, r.id, r, (x) => ({ ...base, opId: id(), kind: 'session', session: x }));
       for (const r of b.marks) await take(db.marks, [r.sessionId, r.studentId] as [string, string], r, (x) => ({ ...base, opId: id(), kind: 'mark', mark: x }));
-      for (const r of b.groupsDone) await take(db.groupsDone, [r.sessionId, r.group] as [string, number], r, (x) => ({ ...base, opId: id(), kind: 'groupDone', groupDone: x }));
       if (!local.token) for (const m of b.members) if (!(await db.members.get(m.id))) await db.members.put(m);
-      const top = maxOf([...b.students, ...b.sessions, ...b.marks, ...b.groupsDone]);
+      const top = maxOf([...b.students, ...b.sessions, ...b.marks]);
       if (top) c.receive(top);
     }
     await setMeta('hlc', c.state);

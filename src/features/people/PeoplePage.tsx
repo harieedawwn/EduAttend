@@ -11,8 +11,8 @@ import type { Member } from '../../types/attendance';
 import { InviteSheet } from './InviteSheet';
 import './people.css';
 
-export const roleName = (m: Pick<Member, 'role' | 'group'>) =>
-  m.role === 'class' ? vi.people.roleClass : m.role === 'group' ? vi.people.roleGroup(m.group ?? 0) : vi.people.ownerRole;
+export const roleName = (m: Pick<Member, 'role'>) =>
+  m.role === 'class' ? vi.people.roleClass : vi.people.ownerRole;
 
 export function lastSeenText(at: number, now = Date.now()): string {
   const d = new Date(at);
@@ -65,7 +65,7 @@ export function PeoplePage() {
           </div>
         </>
       )}
-      <InviteSheet open={invite} classId={classId} groups={cls?.settings.groups ?? 4} onClose={() => setInvite(false)} />
+      <InviteSheet open={invite} classId={classId} onClose={() => setInvite(false)} />
       <Sheet open={!!target} onClose={() => setTarget(undefined)} title={target ? vi.people.revokeConfirm(target.name || roleName(target)) : ''}>
         <Button variant="primary" size="sheet" block onClick={() => void doRevoke()}>{vi.people.revoke}</Button>
         <Button size="sheet" block onClick={() => setTarget(undefined)}>{vi.common.cancel}</Button>

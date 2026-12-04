@@ -10,7 +10,6 @@ async function sixGroups(p: Page) {
   const btn = (n: string) => p.getByRole('button', { name: n, exact: true });
   await btn('Giáo viên').click();
   await btn('1 lớp').click();
-  await btn('Chạm nhanh').click();
   await btn('THCS, THPT').click();
   await p.getByRole('textbox', { name: 'Tên lớp' }).fill('10A1');
   await p.getByRole('radio', { name: '6', exact: true }).first().click();

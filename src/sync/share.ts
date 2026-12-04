@@ -57,7 +57,7 @@ export async function shareClass(classId: string): Promise<Result<{ recoveryCode
   } catch (e) { return fail(e); }
 }
 
-interface Joined { classId: string; token: string; memberId: string; role: Role; group?: number; enc?: boolean; wrapped?: string }
+interface Joined { classId: string; token: string; memberId: string; role: Role; enc?: boolean; wrapped?: string }
 
 /** A code that came with the class key wrapped: unwrap and keep K (a bad unwrap leaves the key request path). */
 async function keepKey(classId: string, code: string, wrapped?: string): Promise<void> {
@@ -65,7 +65,7 @@ async function keepKey(classId: string, code: string, wrapped?: string): Promise
   try { await saveClassKey(classId, await unwrapWithCode(wrapped, code, classId)); } catch { /* asks the owner device on first sync */ }
 }
 
-/** Invite code → this device becomes a member (class / group / owner). */
+/** Invite code → this device becomes a member (class / owner). */
 export async function joinWithCode(code: string, name: string): Promise<Result<{ classId: string }>> {
   try {
     // no name in /join: it goes encrypted to POST /classes/:id/me once the key is here (sendName)
@@ -93,7 +93,7 @@ export async function recoverWithCode(code: string): Promise<Result<{ classId: s
   } catch (e) { return fail(e); }
 }
 
-export type InviteRole = { role: 'owner' | 'class' } | { role: 'group'; group: number };
+export type InviteRole = { role: 'owner' | 'class' };
 
 export async function createInvite(classId: string, role: InviteRole, label: string): Promise<Result<{ code: string; expiresAt: number }>> {
   const cls = await db.classes.get(classId);

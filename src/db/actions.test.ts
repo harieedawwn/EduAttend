@@ -57,25 +57,23 @@ describe('roster actions', () => {
 });
 
 describe('session actions', () => {
-  it('markStudent creates the session once, close/reopen queue ops, groupDone, renumber', async () => {
+  it('markStudent creates the session once, close/reopen queue ops, renumber', async () => {
     const a = await import('./actions');
     const cls = await a.createClass('10A1', { groups: 2 }, [{ name: 'An', group: 1 }, { name: 'Bình', group: 1 }, { name: 'Chi', group: 2 }]);
     const st = (await db.students.where('classId').equals(cls.id).toArray()).sort((x, y) => x.order - y.order);
-    const base = { sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S' as const, mode: 'tap' as const };
+    const base = { sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S' as const };
     await db.outbox.clear();
     await a.markStudent({ ...base, studentId: st[0]!.id, status: 'abs_unex' });
     await a.markStudent({ ...base, studentId: st[1]!.id, status: 'late_ex', time: '07:18' });
     expect(await db.sessions.count()).toBe(1);
     expect((await db.outbox.toArray()).map((o) => o.kind).sort()).toEqual(['mark', 'mark', 'session']);
-    const closed = await a.closeSession(cls.id, '2026-12-03', 'S', 'tap', 'M1');
+    const closed = await a.closeSession(cls.id, '2026-12-03', 'S', 'M1');
     expect(closed).toMatchObject({ status: 'closed', closedBy: 'M1' });
     expect(closed.closedAt).toBeGreaterThan(0);
     await a.reopenSession(closed.id);
     const re = await db.sessions.get(closed.id);
     expect(re?.status).toBe('open');
     expect(re?.closedAt).toBeUndefined();
-    await a.setGroupDone(cls.id, '2026-12-03', 'S', 'group', 2, true);
-    expect(await db.groupsDone.get([closed.id, 2])).toMatchObject({ done: true });
     // "Đánh lại STT theo ABC": by tên, then họ
     await a.updateStudent(st[0]!.id, { name: 'Nguyễn Văn Chi' });
     await a.renumberByName(cls.id);
@@ -87,14 +85,14 @@ describe('session actions', () => {
 describe('closed sessions are locked (bugs-1.0 #2)', () => {
   it('markStudent refuses while closed; reopen allows it; closing again keeps who closed', async () => {
     const { markStudent, closeSession, reopenSession } = await import('./actions');
-    const i = { sessionId: 'C1:2026-12-03:S', studentId: 'S1', classId: 'C1', date: '2026-12-03', slot: 'S' as const, mode: 'tap' as const };
+    const i = { sessionId: 'C1:2026-12-03:S', studentId: 'S1', classId: 'C1', date: '2026-12-03', slot: 'S' as const };
     expect(await markStudent({ ...i, status: 'abs_ex' })).not.toBeNull();
-    await closeSession('C1', '2026-12-03', 'S', 'tap', 'owner1');
+    await closeSession('C1', '2026-12-03', 'S', 'owner1');
     expect(await markStudent({ ...i, status: 'abs_unex', by: 'class1' })).toBeNull();
     expect((await db.marks.get([i.sessionId, 'S1']))!.status).toBe('abs_ex');
     await reopenSession(i.sessionId);
     expect(await markStudent({ ...i, status: 'abs_unex', by: 'class1' })).not.toBeNull();
-    await closeSession('C1', '2026-12-03', 'S', 'tap', 'class1');
+    await closeSession('C1', '2026-12-03', 'S', 'class1');
     expect(await db.sessions.get(i.sessionId)).toMatchObject({ status: 'closed', closedBy: 'class1' });
     expect((await db.marks.get([i.sessionId, 'S1']))!).toMatchObject({ status: 'abs_unex', by: 'class1' });
   });
@@ -115,7 +113,7 @@ describe('limits and settings (bugs-1.0 #3, #4)', () => {
     expect((await db.classes.get(cls.id))!.settings.mainSlot).toBe('C');
     expect((await db.outbox.toArray()).some((o) => o.kind === 'class' && o.cls.settings.mainSlot === 'C')).toBe(true);
     const s = (await db.students.where('classId').equals(cls.id).first())!;
-    await markStudent({ sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S', mode: 'tap', studentId: s.id, status: 'abs_ex' });
+    await markStudent({ sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S', studentId: s.id, status: 'abs_ex' });
     await removeClassFromDevice(cls.id);
     for (const t of [db.classes, db.students, db.sessions, db.marks, db.outbox]) expect(await t.count()).toBe(0);
   });
@@ -156,7 +154,7 @@ describe('2.0 data (P17)', () => {
     const s = await setHoliday(cls.id, '2026-12-08');
     expect(s).toMatchObject({ slot: 'C', status: 'holiday' });
     const [st] = await db.students.where('classId').equals(cls.id).toArray();
-    const m = await markStudent({ sessionId: s!.id, studentId: st!.id, classId: cls.id, date: '2026-12-08', status: 'abs_unex', slot: 'C', mode: 'tap' });
+    const m = await markStudent({ sessionId: s!.id, studentId: st!.id, classId: cls.id, date: '2026-12-08', status: 'abs_unex', slot: 'C' });
     expect(m).toBeNull();
     await reopenSession(s!.id);
     expect((await db.sessions.get(s!.id))!.status).toBe('open');
@@ -219,8 +217,8 @@ describe('markRange (P21)', () => {
     const { markRange, undoRange, setHoliday, closeSession, markStudent } = await import('./actions');
     const { cls, a, b } = await setup();
     await setHoliday(cls.id, '2026-12-04');
-    await closeSession(cls.id, '2026-12-05', 'S', 'tap');
-    await markStudent({ sessionId: `${cls.id}:2026-12-07:S`, classId: cls.id, date: '2026-12-07', slot: 'S', mode: 'tap', studentId: a.id, status: 'late_ex', time: '07:30' });
+    await closeSession(cls.id, '2026-12-05', 'S');
+    await markStudent({ sessionId: `${cls.id}:2026-12-07:S`, classId: cls.id, date: '2026-12-07', slot: 'S', studentId: a.id, status: 'late_ex', time: '07:30' });
     const r = await markRange({ classId: cls.id, studentId: a.id, from: '2026-12-03', to: '2026-12-08', status: 'abs_unex' });
     expect(r.marks.map((m) => m.date)).toEqual(['2026-12-03', '2026-12-07', '2026-12-08']);
     expect(r.skipped).toBe(1);
@@ -242,8 +240,8 @@ describe('editCells (P22 Sổ chuyên cần)', () => {
   it('edits a closed buổi in place, fills a past empty day as closed, skips Sunday / holiday / future; undo restores', async () => {
     const { editCells, undoRange, closeSession, markStudent, setHoliday } = await import('./actions');
     const { cls, a, b } = await setup();
-    await markStudent({ sessionId: `${cls.id}:2026-12-01:S`, classId: cls.id, date: '2026-12-01', slot: 'S', mode: 'tap', studentId: a.id, status: 'abs_ex', reasons: ['suc_khoe'] });
-    await closeSession(cls.id, '2026-12-01', 'S', 'tap');
+    await markStudent({ sessionId: `${cls.id}:2026-12-01:S`, classId: cls.id, date: '2026-12-01', slot: 'S', studentId: a.id, status: 'abs_ex', reasons: ['suc_khoe'] });
+    await closeSession(cls.id, '2026-12-01', 'S');
     await setHoliday(cls.id, '2026-12-03');
     const r = await editCells(cls.id, [
       { studentId: a.id, date: '2026-12-01', status: 'abs_unex' }, // closed: edited, reasons kept (still nghỉ)

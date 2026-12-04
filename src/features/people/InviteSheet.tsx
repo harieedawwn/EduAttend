@@ -7,14 +7,14 @@ import { createInvite, type InviteRole } from '../../sync/share';
 import { formatCode } from '../onboarding/join';
 import './people.css';
 
-interface Props { open: boolean; classId: string; groups: number; onClose: () => void }
+interface Props { open: boolean; classId: string; onClose: () => void }
 
 export const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function InviteSheet({ open, classId, groups, onClose }: Props) {
+export function InviteSheet({ open, classId, onClose }: Props) {
   const toast = useToast();
   const [made, setMade] = useState<{ code: string; expiresAt: number }>();
   const [err, setErr] = useState('');
@@ -29,9 +29,8 @@ export function InviteSheet({ open, classId, groups, onClose }: Props) {
 
   const roles = useMemo<{ label: string; role: InviteRole }[]>(() => [
     { label: vi.people.roleClass, role: { role: 'class' } },
-    ...Array.from({ length: groups }, (_, i) => ({ label: vi.people.roleGroup(i + 1), role: { role: 'group', group: i + 1 } as InviteRole })),
     { label: vi.people.roleOwnerDevice, role: { role: 'owner' } },
-  ], [groups]);
+  ], []);
 
   const make = async (label: string, role: InviteRole) => {
     setBusy(true); setErr('');

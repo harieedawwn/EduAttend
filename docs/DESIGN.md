@@ -68,7 +68,7 @@ Real CC0 Foley (Kenney) mixed by `tools/sfx/mix.py`, files in `public/sfx/`, pla
 | tap a seat / row (opens sheet) | `tap` | light impact |
 | choose a status in the sheet, copy report | `select` | light impact |
 | Hoàn tác | `undo` | none |
-| Chốt buổi, Duyệt và chốt, Xong tổ | `commit` (book closes) | success notification |
+| Chốt buổi | `commit` (book closes) | success notification |
 | switches, segmented view change, reason chip | `toggle` | none |
 Silent: scrolling, typing, navigation, opening/closing sheets by drag, toasts. Settings: sound on by default, vibration on by default (Android). Play on `click` (not pointerdown — scrolling would trigger it). Picks (user delegated, decided 2026-12-03 — keep unless the user asks):
 | Sound | File | Why |

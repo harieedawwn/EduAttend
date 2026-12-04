@@ -40,10 +40,6 @@
 .chip { flex: none; padding: 2px 8px; border-radius: 999px; /* slop-ok: status chip is an allowed pill use */ font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 
 /* group progress */
-.gp { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: 0 var(--s4) var(--s3); }
-.gp-i { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
-.gp-i.done { color: var(--ink); font-weight: 500; }
-.gp-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 
 /* footer */
 .ck-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: var(--s2); padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }

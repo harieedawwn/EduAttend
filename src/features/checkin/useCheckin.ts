@@ -5,7 +5,7 @@ import { sessionId } from '../../db/ids';
 import { useLive } from '../home/useClasses';
 import { attention, yearStartOf, type Flag } from '../../lib/attention';
 import { shortNames } from '../../lib/text';
-import type { GroupDone, LocalClass, Mark, Session, Slot, Student } from '../../types/attendance';
+import type { LocalClass, Mark, Session, Slot, Student } from '../../types/attendance';
 
 export interface CheckinData {
   cls: LocalClass;
@@ -13,7 +13,6 @@ export interface CheckinData {
   short: Map<string, string>;
   session?: Session;
   marks: Map<string, Mark>; // includes explicit `present`
-  groupsDone: Map<number, GroupDone>;
   flags: Map<string, Flag[]>;
 }
 
@@ -23,7 +22,6 @@ export function useCheckin(classId: string, date: string, slot: Slot): CheckinDa
   const students = useLive(async () => (await db.students.where('classId').equals(classId).toArray()).filter((s) => !s.archived).sort((a, b) => a.order - b.order), [classId]);
   const session = useLive(async () => (await db.sessions.get(sid)) ?? null, [sid]);
   const marks = useLive(() => db.marks.where('sessionId').equals(sid).toArray(), [sid]);
-  const done = useLive(() => db.groupsDone.where('sessionId').equals(sid).toArray(), [sid]);
   const history = useLive(async () => {
     const c = await db.classes.get(classId);
     if (!c) return null;
@@ -46,14 +44,13 @@ export function useCheckin(classId: string, date: string, slot: Slot): CheckinDa
   }, [cls, history, date]);
 
   const markMap = useMemo(() => new Map((marks ?? []).map((m) => [m.studentId, m])), [marks]);
-  const doneMap = useMemo(() => new Map((done ?? []).filter((g) => g.done).map((g) => [g.group, g])), [done]);
 
   if (cls === null) return null;
-  if (!cls || !students || session === undefined || !marks || !done) return undefined;
+  if (!cls || !students || session === undefined || !marks) return undefined;
   return {
     cls, students, short, flags,
     session: session ?? undefined,
-    marks: markMap, groupsDone: doneMap,
+    marks: markMap,
   };
 }
 

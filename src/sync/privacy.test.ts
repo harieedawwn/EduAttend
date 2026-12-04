@@ -41,7 +41,7 @@ describe('end-to-end encryption on the device', () => {
     expect(shared.ok && shared.data!.recoveryCode).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
     expect(m.share.useRecovery.getState().code).toBe(shared.data!.recoveryCode);
     const s0 = (await m.schema.db.students.where('classId').equals(cls.id).sortBy('order'))[0]!;
-    await m.actions.markStudent({ sessionId: sid(cls.id), classId: cls.id, date: '2026-12-03', slot: 'S', mode: 'tap', studentId: s0.id, status: 'abs_ex', reasons: ['suc_khoe'], note: NOTE, by: 'A' });
+    await m.actions.markStudent({ sessionId: sid(cls.id), classId: cls.id, date: '2026-12-03', slot: 'S', studentId: s0.id, status: 'abs_ex', reasons: ['suc_khoe'], note: NOTE, by: 'A' });
     expect((await m.schema.db.outbox.toArray()).some((o) => o.kind === 'mark' && o.mark.note === NOTE)).toBe(true); // outbox stays plain
     await syncNow(cls.id);
     expect([...server.students.values()].every((r) => isSealed(r.v.name))).toBe(true);
@@ -73,7 +73,7 @@ describe('end-to-end encryption on the device', () => {
 
     use('A');
     const s0 = students[0]!;
-    await m.actions.markStudent({ sessionId: sid(cls.id), classId: cls.id, date: '2026-12-03', slot: 'S', mode: 'tap', studentId: s0.id, status: 'abs_ex', reason: 'om', note: NOTE, by: 'A' });
+    await m.actions.markStudent({ sessionId: sid(cls.id), classId: cls.id, date: '2026-12-03', slot: 'S', studentId: s0.id, status: 'abs_ex', reason: 'om', note: NOTE, by: 'A' });
     await syncNow(cls.id); // first 2.0 sync of the owner: claim, re-upload, new recovery code shown
     expect(server.enc.has(cls.id)).toBe(true);
     expect(server.plainLeft(cls.id)).toBe(0);
@@ -87,7 +87,7 @@ describe('end-to-end encryption on the device', () => {
     use('B'); await syncNow(cls.id);
     expect((await m.schema.db.classes.get(cls.id))).toMatchObject({ enc: true, keyWait: false });
     expect(await m.schema.db.marks.get([sid(cls.id), s0.id])).toMatchObject({ reasons: ['suc_khoe'], note: NOTE });
-    await m.actions.markStudent({ sessionId: sid(cls.id), classId: cls.id, date: '2026-12-03', slot: 'S', mode: 'tap', studentId: students[1]!.id, status: 'late_ex', note: 'Kẹt xe ở cầu', by: 'B' });
+    await m.actions.markStudent({ sessionId: sid(cls.id), classId: cls.id, date: '2026-12-03', slot: 'S', studentId: students[1]!.id, status: 'late_ex', note: 'Kẹt xe ở cầu', by: 'B' });
     await syncNow(cls.id);
     expect(isSealed(server.marks.get(`${sid(cls.id)}|${students[1]!.id}`)!.v.note)).toBe(true);
     expect(server.plainLeft(cls.id)).toBe(0);

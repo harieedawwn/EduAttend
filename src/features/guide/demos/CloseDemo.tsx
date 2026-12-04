@@ -22,7 +22,7 @@ export function CloseDemo({ ctx }: { ctx: DemoCtx }) {
       ...tapOn(ctx.ptr, q, 1700, '.ck-foot .btn-primary', () => go(2)),
     ],
   }));
-  const foot = <SessionFooter role="owner" groupMode={false} session={session(ph >= 1)} onClose={noop} onReopen={noop} onCopy={noop} onGroupDone={noop} />;
+  const foot = <SessionFooter session={session(ph >= 1)} onClose={noop} onReopen={noop} onCopy={noop} />;
   return (
     <Phone screenRef={root}>
       <Screen present={presentCount(MARKS)} closedAt={ph >= 1 ? '07:20' : undefined} foot={foot}>

@@ -4,12 +4,11 @@ import { useRoute } from 'wouter';
 import { ClipboardCopy, Search } from 'lucide-react';
 import { Button, Segmented, runToastUndo, useToast } from '../../ui';
 import { vi } from '../../constants/vi';
-import { closeSession, markRange, markStudent, reopenSession, setGroupDone, setHoliday, undoRange } from '../../db/actions';
+import { closeSession, markRange, markStudent, reopenSession, setHoliday, undoRange } from '../../db/actions';
 import { sound } from '../../sound/sound';
 import { haptic } from '../../platform/haptics';
 import { fold } from '../../lib/text';
 import { useClasses } from '../home/useClasses';
-import { useSyncPoll } from '../../sync/usePoll';
 import { reportText } from '../report/copyText';
 import { reasonsOf } from '../../lib/reasons';
 import { db } from '../../db/schema';
@@ -26,8 +25,7 @@ import { RangeSheet, type RangeDraft, type RangeKind } from './RangeSheet';
 import { DayMenu } from './DayMenu';
 import { loadWeekReport } from './weekReport';
 import { SlotSheet } from './SlotSheet';
-import { CloseAnywaySheet, CopySheet, GroupProgress, SessionFooter } from './SessionFooter';
-import { unfinishedGroups } from './groupProgress';
+import { CopySheet, SessionFooter } from './SessionFooter';
 import { useToday } from './useToday';
 import { SummaryPanel } from './SummaryPanel';
 import './checkin.css';
@@ -49,20 +47,16 @@ export function SessionPage() {
   const [slotOpen, setSlotOpen] = useState(false);
   const [pop, setPop] = useState<{ id: string; n: number }>();
   const [copyText, setCopyText] = useState<string>();
-  const [pending, setPending] = useState<number[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [range, setRange] = useState<RangeDraft>();
   const [holidays, setHolidays] = useState<ReadonlySet<string>>(new Set());
 
   const role = d?.cls.myRole ?? 'owner';
-  const mode = d?.cls.settings.mode ?? 'tap';
   const by = d?.cls.myMemberId ?? 'local';
   const closed = d?.session?.status === 'closed';
   const holiday = d?.session?.status === 'holiday';
-  useSyncPoll(classId, mode === 'group' && (role === 'owner' || role === 'class')); // group review: refresh every 10 s while open
   const v: 'list' | 'group' = view ?? (d?.cls.settings.view === 'group' ? 'group' : 'list');
-  // tổ trưởng sees only their tổ
-  const students = useMemo(() => (d ? (role === 'group' && d.cls.myGroup ? d.students.filter((s) => s.group === d.cls.myGroup) : d.students) : []), [d, role]);
+  const students = useMemo(() => d?.students ?? [], [d]);
   const groups = useMemo(() => [...new Set(students.map((s) => s.group))].sort((a, b) => a - b), [students]);
   const match = useMemo(() => {
     const f = fold(q.trim());
@@ -71,8 +65,8 @@ export function SessionPage() {
 
   const record = useCallback(async (s: Student, status: MarkStatus, extra: Partial<MarkExtra> = {}, source?: MarkSource) => {
     if (!d) return;
-    await markStudent({ sessionId: `${classId}:${date}:${slot}`, classId, date, slot, mode, studentId: s.id, status, reasons: extra.reasons, note: extra.note, time: extra.time, by, source });
-  }, [d, classId, date, slot, mode, by]);
+    await markStudent({ sessionId: `${classId}:${date}:${slot}`, classId, date, slot, studentId: s.id, status, reasons: extra.reasons, note: extra.note, time: extra.time, by, source });
+  }, [d, classId, date, slot, by]);
 
   const back = (m?: Mark): Partial<MarkExtra> => (m ? { reasons: reasonsOf(m), note: m.note ?? '', time: m.time } : {});
   const onPick = useCallback((status: MarkStatus, extra: MarkExtra) => {
@@ -113,12 +107,7 @@ export function SessionPage() {
   const shown = students.filter((s) => (!match || match.has(s.id)) && (!only || !!exception(d.marks.get(s.id))));
   const ordered = sort === 'name' ? sortByName(shown, (s) => s.name) : sort === 'group' ? [...shown].sort((a, b) => a.group - b.group || a.order - b.order) : shown;
 
-  const closeNow = () => { void closeSession(classId, date, slot, mode, by); };
-  const doClose = () => {
-    const open = mode === 'group' ? unfinishedGroups(groups, d.groupsDone) : [];
-    if (open.length) setPending(open); // ask first, "Vẫn chốt?"
-    else closeNow();
-  };
+  const doClose = () => { void closeSession(classId, date, slot, by); };
   const doCopy = async () => {
     const text = reportText(d.cls.name, date, slot, students, [...d.marks.values()]);
     try { await navigator.clipboard.writeText(text); toast.show(vi.common.copied); } catch { setCopyText(text); }
@@ -166,7 +155,6 @@ export function SessionPage() {
           {v === 'list' && <Segmented<Sort> label={vi.session.sort} value={sort} onChange={setSort} options={[{ value: 'order', label: vi.session.sortOrder }, { value: 'name', label: vi.session.sortName }, { value: 'group', label: vi.session.sortGroup }]} />}
           <button type="button" className="ck-only" aria-pressed={only} onClick={() => { sound.play('toggle'); setOnly((x) => !x); }}>{vi.session.onlyAbsent}</button>
       </div>
-      {mode === 'group' && role !== 'group' && !closed && <GroupProgress groups={groups} done={d.groupsDone} />}
       <div className="ck-body">
         {!students.length ? <p className="ck-none">{vi.session.noStudents}</p>
           : !shown.length ? <p className="ck-none">{vi.session.noMatch}</p>
@@ -177,20 +165,17 @@ export function SessionPage() {
       </div>
       <aside className="ck-side">
       <SummaryPanel students={students} marks={d.marks} onPick={onOpen} />
-      {!closed && !holiday && role !== 'group' && students.length > 0 && (
+      {!closed && !holiday && students.length > 0 && (
         <div className="ck-side-copy"><Button variant="secondary" block sound="select" onClick={() => void doCopy()}><ClipboardCopy size={20} strokeWidth={1.75} aria-hidden="true" />{vi.session.copyReport}</Button></div>
       )}
       <SessionFooter
-        role={role} myGroup={d.cls.myGroup} groupMode={mode === 'group'} session={d.session}
-        myDone={d.cls.myGroup ? d.groupsDone.get(d.cls.myGroup) : undefined}
+        session={d.session}
         onClose={doClose} onReopen={() => { if (d.session) { void reopenSession(d.session.id); toast.show(vi.session.reopened); } }}
         onCopy={() => void doCopy()}
-        onGroupDone={() => { void setGroupDone(classId, date, slot, mode, d.cls.myGroup ?? 1, true, by); }}
       />
       </aside>
       <MarkSheet student={openStudent} mark={openStudent ? d.marks.get(openStudent.id) : undefined} flags={openStudent ? d.flags.get(openStudent.id) : undefined} onPick={onPick} onRange={role === 'owner' || role === 'class' ? (x) => { if (openStudent) void openRange(openStudent, x); } : undefined} onClose={() => setOpenId(undefined)} />
       <SlotSheet open={slotOpen} value={slot} several={(classes?.length ?? 0) > 1} onClose={() => setSlotOpen(false)} onPick={(s) => { setSlot(s); setSlotOpen(false); }} />
-      <CloseAnywaySheet groups={pending} onClose={() => setPending([])} onWait={() => setPending([])} onConfirm={() => { setPending([]); closeNow(); }} />
       <RangeSheet draft={range} holidays={holidays} onApply={(r, f, t, k, rs, n) => void applyRange(r, f, t, k, rs, n)} onClose={() => setRange(undefined)} />
       <DayMenu open={menuOpen} when={`${date.slice(8)}/${date.slice(5, 7)}`} canHoliday onClose={() => setMenuOpen(false)} onWeek={() => void doWeek()} onHoliday={doHoliday} />
       <CopySheet text={copyText} onClose={() => setCopyText(undefined)} />
