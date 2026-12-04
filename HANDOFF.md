@@ -49,4 +49,4 @@ You are the **manager** (user's skill `the-manager`): decide, write specs/phases
 Secrets in GitHub: Android keystore (4), Cloudflare token + account id. `.jks` never in repo. Guides: `docs/SETUP.md`, real-device checks: `docs/TESTING.md`.
 
 ## Next
-Nothing scheduled. Wait for the user's bugs/wishes → fix small ones directly, big ones as new phases (P26+).
+2.1 simplify in progress: P26–P29 (spec docs/spec/v2.1-simplify.md). Then wait for bugs/wishes.
