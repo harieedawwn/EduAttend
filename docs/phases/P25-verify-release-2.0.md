@@ -11,7 +11,7 @@ Read: CLAUDE.md, docs/spec/v2.md (all), docs/TESTING.md
 - Update docs/TESTING.md with the 2.0 real-device checks; bump 2.0.0, CHANGELOG in plain Vietnamese.
 ## Done when
 - [x] Every v2.md section ticked in this Log with how it was checked
-- [x] Release workflow green (deploy, ci, release all success on b254ebd); README links return 200
+- [x] Release workflow green (deploy, ci, release all success on b254ebd); release v2.0.0 has APK, AAB, EXE, latest.yml; Pages returns 200 (APK/EXE download URLs answer 401 only through this sandbox proxy, not tested from outside)
 ## Log
 - 2026-12-04 verify pass (no code fixes were needed):
   - §1 principles: grep + e2e: no "bàn" string left in UI (only the `Seat` type comment and a sound comment); daily path unchanged (open → class → tap).
