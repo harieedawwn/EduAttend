@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T15:30:57Z
 Needs: P25
 Touches: src/**, package.json, package-lock.json, android/app/src/main/AndroidManifest.xml, electron/**, e2e/**
 Model: Sonnet 5.5 · medium — mostly deletion against a precise spec; typecheck + tests catch leftovers
