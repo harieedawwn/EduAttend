@@ -16,7 +16,7 @@ export function Button({ variant = 'secondary', size = 'md', sound: snd, block, 
     <button
       type={type}
       className={`btn btn-${variant} btn-${size}${block ? ' btn-block' : ''} ${className}`}
-      onClick={(e) => { if (snd) { sound.play(snd); haptic(snd === 'commit' ? 'success' : snd === 'scanErr' ? 'warning' : snd === 'toggle' || snd === 'undo' ? undefined : 'light'); } onClick?.(e); }}
+      onClick={(e) => { if (snd) { sound.play(snd); haptic(snd === 'commit' ? 'success' : snd === 'toggle' || snd === 'undo' ? undefined : 'light'); } onClick?.(e); }}
       {...rest}
     />
   );

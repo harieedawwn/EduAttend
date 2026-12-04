@@ -1,8 +1,0 @@
-.st-actions { display: grid; gap: var(--s2); }
-@media (min-width: 560px) { .st-actions { grid-template-columns: 1fr 1fr; } }
-.st-row { width: 100%; text-align: left; }
-.st-chip { background: var(--surface-2); color: var(--ink-2); }
-.st-chip.on { background: var(--ex-bg); color: var(--ex-fg); }
-.st-codes { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s2); max-height: 40dvh; overflow: auto; user-select: all; }
-.st-codes li { overflow-wrap: anywhere; }
-.st-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }

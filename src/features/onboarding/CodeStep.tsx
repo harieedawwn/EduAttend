@@ -1,4 +1,4 @@
-// Officer / student / recovery path: code field → join() → class on this device. Offline shows vi.errors.network.
+// Officer / recovery path: code field → join() → class on this device. Offline shows vi.errors.network.
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { vi } from '../../constants/vi';
@@ -15,7 +15,7 @@ export function CodeStep({ kind: first, onBack, onJoined }: Props) {
   const [busy, setBusy] = useState(false);
   const officer = kind === 'officer';
   const recover = kind === 'recover';
-  const title = recover ? vi.onboarding.recoverTitle : officer ? vi.onboarding.codeTitleOfficer : vi.onboarding.codeTitleStudent;
+  const title = recover ? vi.onboarding.recoverTitle : vi.onboarding.codeTitleOfficer;
   const submit = async () => {
     setBusy(true); setErr('');
     const r = await join(kind, code, name.trim());
@@ -31,9 +31,9 @@ export function CodeStep({ kind: first, onBack, onJoined }: Props) {
       {officer && <Field label={vi.onboarding.yourName} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />}
       {err && <p className="err" role="alert">{err}</p>}
       <Button variant="primary" size="footer" block disabled={busy || code.length < CODE_LEN[kind] || (officer && !name.trim())} sound="select" onClick={() => void submit()}>
-        {recover ? vi.onboarding.recoverDo : officer ? vi.onboarding.join : vi.onboarding.activate}
+        {recover ? vi.onboarding.recoverDo : vi.onboarding.join}
       </Button>
-      {kind !== 'student' && <Button variant="ghost" onClick={() => { setKind(recover ? 'officer' : 'recover'); setCode(''); setErr(''); }}>{recover ? vi.onboarding.codeTitleOfficer : vi.onboarding.recover}</Button>}
+      <Button variant="ghost" onClick={() => { setKind(recover ? 'officer' : 'recover'); setCode(''); setErr(''); }}>{recover ? vi.onboarding.codeTitleOfficer : vi.onboarding.recover}</Button>
     </section>
   );
 }

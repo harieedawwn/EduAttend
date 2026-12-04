@@ -12,7 +12,7 @@ import { InviteSheet } from './InviteSheet';
 import './people.css';
 
 export const roleName = (m: Pick<Member, 'role' | 'group'>) =>
-  m.role === 'class' ? vi.people.roleClass : m.role === 'group' ? vi.people.roleGroup(m.group ?? 0) : m.role === 'student' ? vi.people.studentRole : vi.people.ownerRole;
+  m.role === 'class' ? vi.people.roleClass : m.role === 'group' ? vi.people.roleGroup(m.group ?? 0) : vi.people.ownerRole;
 
 export function lastSeenText(at: number, now = Date.now()): string {
   const d = new Date(at);
@@ -37,7 +37,7 @@ export function PeoplePage() {
     setErr(r.ok ? '' : r.error ?? vi.errors.generic);
     setTarget(undefined);
   };
-  const live = (members ?? []).filter((m) => m.role !== 'student');
+  const live = members ?? [];
   return (
     <main className="page">
       <header className="top">

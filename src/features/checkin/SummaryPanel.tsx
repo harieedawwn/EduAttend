@@ -6,7 +6,6 @@ import { isLate, type Mark, type MarkStatus, type Student } from '../../types/at
 interface Props {
   students: Student[];
   marks: Map<string, Mark>;
-  unscanned?: number;
   onPick: (s: Student) => void;
 }
 
@@ -16,13 +15,12 @@ const GROUPS: { key: string; title: string; has: (st: MarkStatus) => boolean }[]
   { key: 'late', title: vi.session.sumLate, has: isLate },
 ];
 
-export function SummaryPanel({ students, marks, unscanned, onPick }: Props) {
+export function SummaryPanel({ students, marks, onPick }: Props) {
   const lists = GROUPS.map((g) => ({ ...g, rows: students.filter((s) => { const m = marks.get(s.id); return !!m && g.has(m.status); }) }))
     .filter((g) => g.rows.length);
   return (
     <section className="ck-sum" aria-label={vi.session.sumTitle}>
-      {!lists.length && !unscanned && <p className="ck-sum-ok">{vi.session.sumAllHere}</p>}
-      {!!unscanned && <p className="ck-sum-ok num">{vi.session.sumUnscanned(unscanned)}</p>}
+      {!lists.length && <p className="ck-sum-ok">{vi.session.sumAllHere}</p>}
       {lists.map((g) => (
         <div key={g.key} className="ck-sum-g">
           <h2 className="ck-sum-h"><span>{g.title}</span><span className="num">{g.rows.length}</span></h2>

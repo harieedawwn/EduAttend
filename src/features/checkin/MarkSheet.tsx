@@ -20,14 +20,12 @@ interface Props {
   /** "Nghỉ nhiều ngày": hand the typed reasons and note over to the range sheet */
   onRange?: (extra: MarkExtra) => void;
   onClose: () => void;
-  /** scan mode: an unmarked student is "chưa quét", so Có mặt must be offered too */
-  offerPresent?: boolean;
 }
 
 const KEYS: Record<string, MarkStatus> = { 1: 'late_ex', 2: 'late_unex', 3: 'abs_ex', 4: 'abs_unex' };
 const KEY_OF = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [v, k])) as Partial<Record<MarkStatus, string>>;
 
-export function MarkSheet({ student, mark, flags, onPick, onRange, onClose, offerPresent }: Props) {
+export function MarkSheet({ student, mark, flags, onPick, onRange, onClose }: Props) {
   // keep the last student while the sheet slides away
   const last = useRef<{ s?: Student; m?: Mark; f?: Flag[] }>({});
   if (student) last.current = { s: student, m: mark, f: flags };
@@ -77,7 +75,7 @@ export function MarkSheet({ student, mark, flags, onPick, onRange, onClose, offe
         <ReasonChips set={set} reasons={inSet(reasons, set)} note={note} onReasons={(r) => setReasons([...reasons.filter((c) => !inSet([c], set).length), ...r])} onNote={setNote} />
       </div>
       {onRange && <button type="button" className="mk-range" onClick={() => onRange(extra())}>{vi.mark.multiDay}</button>}
-      {(ex || (offerPresent && !m)) && <button type="button" className="mk-present" onClick={() => pick('present')}>{vi.mark.setPresent}</button>}
+      {ex && <button type="button" className="mk-present" onClick={() => pick('present')}>{vi.mark.setPresent}</button>}
     </Sheet>
   );
 }

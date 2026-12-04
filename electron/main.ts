@@ -112,10 +112,9 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   void app.whenReady().then(() => {
     protocol.handle('app', serve);
-    // camera (QR scan) only for our own origin
-    const ours = (origin: string) => origin === ORIGIN;
-    session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media' && ours(new URL(wc.getURL()).origin)));
-    session.defaultSession.setPermissionCheckHandler((_wc, perm, origin) => perm === 'media' && ours(origin));
+    // no device permissions (mic, location, …) are ever granted
+    session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+    session.defaultSession.setPermissionCheckHandler(() => false);
     createWindow();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });

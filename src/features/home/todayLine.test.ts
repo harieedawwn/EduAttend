@@ -28,8 +28,8 @@ describe('Home card (bugs-1.0 #16)', () => {
     await updateClassSettings(cls.id, { mainSlot: 'C' });
     expect(await todayLine(cls.id, 10, D)).toMatch(/^8\/10 có mặt, đã chốt/);
   });
-  it('scan mode: unscanned students are not counted present', async () => {
-    const { cls, mark } = await setup(10, 'scan');
+  it('old scan-mode session: unscanned students are not counted present', async () => {
+    const { cls, mark } = await setup(10, 'scan' as Mode); // stored by ≤2.0
     await mark('S', 0, 'present'); await mark('S', 1, 'present'); await mark('S', 2, 'abs_ex');
     expect(await todayLine(cls.id, 10, D)).toBe('2/10 có mặt');
   });

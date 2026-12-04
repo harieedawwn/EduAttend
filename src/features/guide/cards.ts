@@ -9,7 +9,6 @@ import { CloseDemo } from './demos/CloseDemo';
 import { GroupDoneDemo } from './demos/GroupDoneDemo';
 import { ShareDemo } from './demos/ShareDemo';
 import { OfflineDemo } from './demos/OfflineDemo';
-import { CardDemo } from './demos/CardDemo';
 
 export interface GuideCard { key: string; title: string; text: string; Demo: ComponentType<{ ctx: DemoCtx }>; finger: boolean }
 
@@ -20,13 +19,11 @@ const close: GuideCard = { key: 'close', ...G.close, Demo: CloseDemo, finger: tr
 const groupDone: GuideCard = { key: 'groupDone', ...G.groupDone, Demo: GroupDoneDemo, finger: true };
 const share: GuideCard = { key: 'share', ...G.share, Demo: ShareDemo, finger: true };
 const offline: GuideCard = { key: 'offline', ...G.offline, Demo: OfflineDemo, finger: true };
-const card: GuideCard = { key: 'card', ...G.card, Demo: CardDemo, finger: false };
 
 export function cardsFor(role: Role): GuideCard[] {
   switch (role) {
     case 'owner': return [mark, undo, close, share, offline];
-    case 'class': return [mark, undo, close];
     case 'group': return [mark, undo, groupDone];
-    case 'student': return [card];
+    default: return [mark, undo, close]; // 'class'; also an old stored role we no longer have (revoked on the server)
   }
 }

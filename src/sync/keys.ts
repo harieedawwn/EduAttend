@@ -4,7 +4,7 @@ import { vi } from '../constants/vi';
 import { db, getMeta, setMeta } from '../db/schema';
 import { classKey, rawClassKey, saveClassKey } from '../crypto/store';
 import { openPull, sealMemberName, type OpenCtx } from '../crypto/rows';
-import { answerRequest, exportPublic, newRequestPair, openAnswer, openPayload, type KeyAnswer } from '../crypto/wrap';
+import { answerRequest, exportPublic, newRequestPair, openAnswer, type KeyAnswer } from '../crypto/wrap';
 import type { SyncResponse } from '../types/attendance';
 import { call } from './api';
 
@@ -13,28 +13,14 @@ const reqKey = (id: string) => `keyReq:${id}`;
 /** Members this owner device may answer: those of the class when it was encrypted (one answer each). */
 export const allowKey = (id: string) => `keyAllow:${id}`;
 const nameKey = (id: string) => `pendingName:${id}`;
-const ownKey = (id: string) => `ownName:${id}`;
 
 /** How pulled rows of this class are opened on this device. */
 export async function openCtx(classId: string): Promise<OpenCtx> {
-  const own = await getMeta<OpenCtx['own']>(ownKey(classId), undefined) ?? await ownFromLocal(classId);
-  return { key: await classKey(classId), unreadable: vi.sync.unreadable, ...(own ? { own } : {}) };
+  return { key: await classKey(classId), unreadable: vi.sync.unreadable };
 }
 
 export async function openResponse<T extends Omit<SyncResponse, 'rejected'>>(classId: string, r: T): Promise<T> {
   return openPull(await openCtx(classId), r);
-}
-
-/** A student activated before the class was encrypted: keep the names it already shows (it never gets K). */
-async function ownFromLocal(classId: string): Promise<OpenCtx['own']> {
-  const cls = await db.classes.get(classId);
-  if (cls?.myRole !== 'student') return undefined;
-  const id = await getMeta<{ studentId: string } | undefined>(`studentKey:${classId}`, undefined);
-  const st = id ? await db.students.get(id.studentId) : undefined;
-  if (!st || st.name.startsWith('e1:') || st.name === vi.sync.unreadable) return undefined;
-  const own = { studentId: st.id, name: st.name, className: cls.name };
-  await setMeta(ownKey(classId), own);
-  return own;
 }
 
 /** 409 need_key. Uses the owner's answer when there is one, else asks (once). True when K is now here. */
@@ -83,13 +69,3 @@ export async function sendName(classId: string, name?: string): Promise<void> {
   } catch { await setMeta(nameKey(classId), n); }
 }
 
-/** Student activation: the code also opens the student's own name and class name (they never get K). */
-export async function saveOwnName(classId: string, studentId: string, code: string, payload?: string): Promise<void> {
-  const p = payload ? await openPayload(payload, code, classId, studentId) : null;
-  if (p) await setMeta(ownKey(classId), { studentId, name: p.n, className: p.c });
-}
-
-/** GET /me answers with ciphertext on encrypted classes: show the names the code opened. */
-export async function ownNames(classId: string): Promise<{ name: string; className: string } | undefined> {
-  return getMeta<{ name: string; className: string } | undefined>(ownKey(classId), undefined);
-}

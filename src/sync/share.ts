@@ -19,7 +19,6 @@ export function errorText(e: unknown): string {
   if (e.status === 0) return vi.errors.network;
   if (e.code === 'bad_request' && e.message) return e.message; // the Worker's own Vietnamese reason (bugs-1.0 #4)
   if (e.code === 'invalid_code') return vi.errors.codeInvalid;
-  if (e.code === 'device_taken') return vi.errors.deviceTaken;
   if (e.code === 'revoked') return vi.errors.revoked;
   if (e.code === 'rate_limited') return vi.errors.tooMany;
   if (e.code === 'need_key') return vi.sync.keyWait;

@@ -1,7 +1,7 @@
 // Product spec §5.2: one question per screen. Owner path is fully local.
 import { useState } from 'react';
 import { useLocation } from 'wouter';
-import { UserRound, Users, GraduationCap, Hand, ClipboardList, ScanLine, School, Library } from 'lucide-react';
+import { UserRound, Users, GraduationCap, Hand, ClipboardList, School, Library } from 'lucide-react';
 import { vi } from '../../constants/vi';
 import { OnboardingStep } from '../../ui';
 import type { Level, Mode } from '../../types/attendance';
@@ -47,7 +47,6 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
       {step === 'who' && <OnboardingStep key="who" title={vi.onboarding.whoTitle} {...common} choices={[
         { value: 'owner', label: vi.onboarding.who.owner, icon: ic(UserRound) },
         { value: 'officer', label: vi.onboarding.who.officer, icon: ic(Users) },
-        { value: 'student', label: vi.onboarding.who.student, icon: ic(GraduationCap) },
       ]} onChoose={(v) => { if (v === 'owner') setStep(hasClasses ? 'mode' : 'many'); else { setKind(v as JoinKind); setStep('code'); } }} />}
       {step === 'many' && <OnboardingStep key="many" title={vi.onboarding.howManyTitle} {...common} choices={[
         { value: 'one', label: vi.onboarding.howMany.one, icon: ic(School) },
@@ -56,7 +55,6 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
       {step === 'mode' && <OnboardingStep key="mode" title={vi.onboarding.modeTitle} {...common} choices={[
         { value: 'tap', label: vi.onboarding.mode.tap, icon: ic(Hand) },
         { value: 'group', label: vi.onboarding.mode.group, icon: ic(ClipboardList) },
-        { value: 'scan', label: vi.onboarding.mode.scan, icon: ic(ScanLine) },
       ]} onChoose={(v) => { setMode(v as Mode); setStep('level'); }} />}
       {step === 'level' && <OnboardingStep key="level" title={vi.onboarding.levelTitle} {...common} choices={[
         { value: 'tieu_hoc', label: vi.onboarding.level.tieu_hoc, icon: ic(School) },

@@ -1,4 +1,4 @@
-// Invite / activation / recovery codes made on the device, so the server only ever gets their hash
+// Invite / recovery codes made on the device, so the server only ever gets their hash
 // (spec v2 §3). Same alphabet and normalisation as worker/src/crypto.ts.
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 

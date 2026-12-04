@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { syncClass } from './engine';
 
-/** 10 s refresh, only while the group-review or scan screen is open and visible. */
+/** 10 s refresh, only while the group-review screen is open and visible. */
 export function useSyncPoll(classId: string, on: boolean, everyMs = 10_000) {
   useEffect(() => {
     if (!on) return;

@@ -28,11 +28,8 @@ R={
  'undo-b': lambda: mix((cut(L('card-slide-3'),200,80),0,0),(cut(lp(L('impactSoft_medium_000'),400),90),150,-10)),
  'commit-a': lambda: mix((cut(L('bookClose'),230,80),0,0),(cut(lp(L('bookPlace2'),450),300,120),20,-4)),
  'commit-b': lambda: mix((cut(lp(L('bookPlace2'),700),320,140),0,0),(cut(L('card-place-3'),200),70,-6)),
- 'scanOk-a': lambda: mix((cut(L('card-place-1'),150),0,0),(cut(lp(L('impactSoft_medium_002'),600),100),2,-8)),
- 'scanOk-b': lambda: mix((cut(hp(L('card-place-3'),300),140),0,0)),
- 'scanErr-a': lambda: mix((cut(lp(L('impactSoft_heavy_000'),320),220,120),0,0),(cut(lp(L('card-place-4'),1500),120),0,-12)),
  'toggle-a': lambda: mix((cut(L('card-place-2'),95,35),0,0)),
 }
-PEAK={'commit':-4,'toggle':-10,'undo':-8,'scanErr':-6}
+PEAK={'commit':-4,'toggle':-10,'undo':-8}
 for k,f in R.items():
     y=f(); save(k,y,PEAK.get(k.split('-')[0],-7)); print(k, f'{len(y)/SR*1000:.0f}ms')

@@ -159,7 +159,7 @@ export class FakeServer {
     const sync = /^\/classes\/([^/]+)\/sync$/.exec(path);
     if (sync) {
       if (sync[1] !== m.classId) return this.res(403, { error: 'forbidden', message: 'x' });
-      if (enc && m.role !== 'student' && body.hasKey !== true) return this.res(409, { error: 'need_key', message: 'x', myKey: me.keyWrapped ?? null });
+      if (enc && body.hasKey !== true) return this.res(409, { error: 'need_key', message: 'x', myKey: me.keyWrapped ?? null });
       const ops = (body.ops ?? []) as Op[];
       if (ops.length > 40) return this.res(400, { error: 'too_many_ops', message: 'x' });
       this.seq++;

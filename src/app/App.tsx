@@ -1,9 +1,7 @@
 import { Redirect, Router, Route, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { Home } from '../features/home/Home';
-import { ClassEntry } from '../features/card/ClassEntry';
-import { StudentsPage } from '../features/students/StudentsPage';
-import '../features/card/card.css';
+import { SessionPage } from '../features/checkin/SessionPage';
 import { ReportPage } from '../features/report/ReportPage';
 import { RosterPage } from '../features/roster/RosterPage';
 import { NewClass } from '../features/onboarding/NewClass';
@@ -37,8 +35,7 @@ export function App() {
         <Route path="/c/:id/book" component={BookPage} />
         <Route path="/c/:id/stats" component={StatsPage} />
         <Route path="/c/:id/people" component={PeoplePage} />
-        <Route path="/c/:id/students" component={StudentsPage} />
-        <Route path="/c/:id" component={ClassEntry} />
+        <Route path="/c/:id" component={SessionPage} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/dev/ui" component={DevUi} />
         <Route><Redirect to="/" replace /></Route>{/* unknown path: back to a real URL (bugs-1.0 #24) */}

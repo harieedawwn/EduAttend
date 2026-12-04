@@ -6,7 +6,6 @@ import { localDate, newId, sessionId as makeSessionId } from './ids';
 import { isAbsent, isLate, NOTE_MAX, type ReasonCode } from '../types/attendance';
 import { reasonFields, reasonsOf } from '../lib/reasons';
 import { DEFAULT_SEM2_START, DEFAULT_YEAR_END, DEFAULT_YEAR_START, normalizeSettings } from '../lib/settings';
-import { newCardToken } from '../lib/qr-crypto';
 import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
 import { sortByName } from '../lib/sortVi';
@@ -425,23 +424,6 @@ export const removeClassFromDevice = (classId: string) =>
     await db.meta.bulkDelete([`studentKey:${classId}`, `classKey:${classId}`, `keyReq:${classId}`, `ownName:${classId}`]);
     await db.classes.delete(classId);
   });
-
-// ---------- printed cards (P07) ----------
-/** Printing (or reprinting) a card gives each student a fresh token; the old printed card stops working (qr.md §3).
- *  `tokens` = the ones already printed on the pages (bugs-1.0 #9: rotate only after the save/share went through). */
-export async function rotateCardTokens(studentIds: string[], tokens?: ReadonlyMap<string, string>): Promise<Student[]> {
-  return db.transaction('rw', db.students, db.outbox, db.meta, async () => {
-    const out: Student[] = [];
-    for (const id of studentIds) {
-      const cur = await db.students.get(id);
-      if (!cur || cur.archived) continue;
-      const next: Student = { ...cur, cardToken: tokens?.get(id) ?? newCardToken() };
-      await putStudent(next);
-      out.push(next);
-    }
-    return out;
-  });
-}
 
 // ---------- backup / restore, new school year (P24, spec v2 §7) ----------
 export interface BackupClass { cls: Omit<LocalClass, 'token' | 'cursor'>; students: Student[]; members: Member[]; sessions: Session[]; marks: Mark[]; groupsDone: GroupDone[] }

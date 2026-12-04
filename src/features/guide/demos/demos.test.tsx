@@ -11,12 +11,11 @@ import * as Close from './CloseDemo';
 import * as GroupDone from './GroupDoneDemo';
 import * as Share from './ShareDemo';
 import * as Offline from './OfflineDemo';
-import * as Card from './CardDemo';
 
 const DEMOS: [string, ComponentType<{ ctx: DemoCtx }>, number][] = [
   ['mark', Mark.MarkDemo, Mark.LENGTH], ['undo', Undo.UndoDemo, Undo.LENGTH], ['close', Close.CloseDemo, Close.LENGTH],
   ['groupDone', GroupDone.GroupDoneDemo, GroupDone.LENGTH], ['share', Share.ShareDemo, Share.LENGTH],
-  ['offline', Offline.OfflineDemo, Offline.LENGTH], ['card', Card.CardDemo, Card.LENGTH],
+  ['offline', Offline.OfflineDemo, Offline.LENGTH],
 ];
 
 beforeAll(() => {
@@ -51,7 +50,7 @@ describe.each(DEMOS)('demo %s', (_, Demo, length) => {
     }
     expect(targets.every(Boolean)).toBe(true);
     expect(targets.length % 11).toBe(0);
-    if (Demo !== Card.CardDemo) expect(targets.length).toBeGreaterThan(0);
+    expect(targets.length).toBeGreaterThan(0);
     expect(new Set(first).size).toBeGreaterThan(1); // it really moves
   });
   it('still mode renders without a finger or timers', () => {

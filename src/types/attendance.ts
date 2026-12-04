@@ -6,8 +6,8 @@ export type Hlc = string; // see src/sync/hlc.ts; compares lexicographically
 export type LocalDate = string; // yyyy-mm-dd, local time
 export type HHmm = string; // "07:18"
 
-export type Role = 'owner' | 'class' | 'group' | 'student';
-export type Mode = 'tap' | 'group' | 'scan';
+export type Role = 'owner' | 'class' | 'group'; // old stored 'student' (removed in 2.1) is treated as revoked
+export type Mode = 'tap' | 'group'; // 'scan' (removed in 2.1) may still be stored; it reads as 'tap'
 /** 2.0: 'list' | 'group'. 'map' is the 1.x seat map: never written any more, read as 'list' (lib/settings.ts). */
 export type View = 'list' | 'group' | 'map';
 export type Level = 'tieu_hoc' | 'thcs_thpt' | 'khac';
@@ -20,7 +20,7 @@ export type Reason = 'om' | 'gia_dinh' | 'khac';
 /** 2.0 reason chips (spec v2 §2): absence and late chips share one code space. */
 export type ReasonCode = 'co_don' | 'gia_dinh' | 'suc_khoe' | 'viec_truong' | 'thoi_tiet' | 'ket_xe' | 'hong_xe' | 'mua_bao' | 'ngu_quen' | 'khac';
 export const NOTE_MAX = 60;
-export type MarkSource = 'tap' | 'scan' | 'card' | 'bulk';
+export type MarkSource = 'tap' | 'scan' | 'card' | 'bulk'; // 'scan'/'card' are only read from old data
 
 export interface ClassSettings {
   mode: Mode;
@@ -70,9 +70,6 @@ export interface Student {
   archived: boolean; // 2.0: kept, equals `!!archivedAt` for rows written by 2.0
   enrolledAt?: LocalDate; // absent = the class's creation date
   archivedAt?: LocalDate; // absent while active; legacy archived rows: derived from hlc (lib/enrolment.ts)
-  devicePub?: JsonWebKey; // student's QR signing key (scan mode)
-  deviceJkt?: string;
-  cardToken?: string; // printed card QR token
   hlc: Hlc;
 }
 

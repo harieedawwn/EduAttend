@@ -32,7 +32,7 @@ export async function sealOp(key: CryptoKey, op: Op): Promise<Op> {
 }
 
 /** What to show for a value this device cannot read (no key yet, or a broken row). */
-export interface OpenCtx { key?: CryptoKey; unreadable: string; own?: { studentId: string; name: string; className: string } }
+export interface OpenCtx { key?: CryptoKey; unreadable: string; }
 
 async function openMark(c: OpenCtx, m: Mark): Promise<Mark> {
   const raw = m as Mark & { reasons?: unknown };
@@ -49,7 +49,6 @@ async function openMark(c: OpenCtx, m: Mark): Promise<Mark> {
 }
 
 async function openStudent(c: OpenCtx, s: Student): Promise<Student> {
-  if (c.own?.studentId === s.id) return { ...s, name: c.own.name };
   return { ...s, name: (await open(c.key, aad(s.classId, 'students', s.id, 'name'), s.name)) ?? c.unreadable };
 }
 
@@ -60,7 +59,7 @@ async function openMember(c: OpenCtx, m: Member): Promise<Member> {
 export async function openPull<T extends Omit<SyncResponse, 'rejected'>>(c: OpenCtx, r: T): Promise<T> {
   const out = { ...r };
   if (r.cls) {
-    const name = c.own ? c.own.className : (await open(c.key, aad(r.cls.id, 'classes', r.cls.id, 'name'), r.cls.name)) ?? c.unreadable;
+    const name = (await open(c.key, aad(r.cls.id, 'classes', r.cls.id, 'name'), r.cls.name)) ?? c.unreadable;
     out.cls = { ...r.cls, name };
   }
   out.students = await Promise.all(r.students.map((s) => openStudent(c, s)));

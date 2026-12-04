@@ -1,9 +1,8 @@
 // Delivering the class key K without longer codes (spec v2 §3).
 // - code wrap: K encrypted with PBKDF2-SHA256(code, salt = classId, 600 000) → `w1:`; the server keeps it next to the code hash.
-// - activation payload: the student's own name, encrypted the same way → `p1:` (a student never gets K).
 // - member wrap: for devices that joined before the class was encrypted, K goes to the member's ECDH P-256
 //   public key (the owner device answers a key request) → `{ epk, data }`.
-import { fromUtf8, pack, unpack, utf8, type Bytes } from './b64';
+import { pack, unpack, utf8, type Bytes } from './b64';
 import { normalizeCode } from './codes';
 
 let iterations = 600_000;
@@ -41,17 +40,6 @@ export async function wrapForCode(raw: Bytes, code: string, classId: string): Pr
 export async function unwrapWithCode(wrapped: string, code: string, classId: string): Promise<Bytes> {
   if (!wrapped.startsWith('w1:')) throw new Error('bad_wrap');
   return openWith(await codeKey(code, classId), `${classId}|key`, wrapped.slice(3));
-}
-
-export interface StudentPayload { n: string; c: string } // own name, class name
-
-export async function sealPayload(p: StudentPayload, code: string, classId: string, studentId: string): Promise<string> {
-  return 'p1:' + await sealWith(await codeKey(code, classId), `${classId}|codes|${studentId}|payload`, new Uint8Array(utf8.encode(JSON.stringify(p))));
-}
-
-export async function openPayload(s: string, code: string, classId: string, studentId: string): Promise<StudentPayload | null> {
-  if (!s.startsWith('p1:')) return null;
-  try { return JSON.parse(fromUtf8.decode(await openWith(await codeKey(code, classId), `${classId}|codes|${studentId}|payload`, s.slice(3)))) as StudentPayload; } catch { return null; }
 }
 
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const;

@@ -4,8 +4,8 @@
 // AudioBufferSourceNode (lowest latency). Rules: sounds only on committed actions (not scroll, typing,
 // tab switches); 40 ms minimum gap per sound; playbackRate rotates ±3 % so repeats never sound identical.
 
-export type SoundName = 'tap' | 'select' | 'toggle' | 'undo' | 'commit' | 'scanOk' | 'scanErr';
-export const SOUND_NAMES: SoundName[] = ['tap', 'select', 'toggle', 'undo', 'commit', 'scanOk', 'scanErr'];
+export type SoundName = 'tap' | 'select' | 'toggle' | 'undo' | 'commit';
+export const SOUND_NAMES: SoundName[] = ['tap', 'select', 'toggle', 'undo', 'commit'];
 type Loader = (file: string) => Promise<ArrayBuffer>;
 
 const RATES = [0.97, 1, 1.03];
@@ -22,7 +22,7 @@ export class Sound {
   volume = 0.8;
   /** which recorded variant each sound uses, e.g. { tap: 'tap-a' } */
   // Chosen by the manager 2026-12-03 (user delegated the pick), reasons in docs/DESIGN.md#sound
-  pick: Record<SoundName, string> = { tap: 'tap-b', select: 'select-a', toggle: 'toggle-a', undo: 'undo-a', commit: 'commit-a', scanOk: 'scanOk-b', scanErr: 'scanErr-a' };
+  pick: Record<SoundName, string> = { tap: 'tap-b', select: 'select-a', toggle: 'toggle-a', undo: 'undo-a', commit: 'commit-a' };
 
   constructor(private load: Loader = defaultLoader) {}
 
