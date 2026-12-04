@@ -54,6 +54,7 @@ export interface LocalClass extends Class {
   lostAccess?: boolean; // server answered 401/403: sync stopped for this class (revoked)
   enc?: boolean; // P18: personal fields are end-to-end encrypted on the server (spec v2 §3)
   keyWait?: boolean; // P18: encrypted class, this device has asked the owner device for the class key
+  yearClosed?: boolean; // P24 "Sang năm học mới": read-only on this device (marks are refused), still exportable
 }
 
 export interface Seat { col: number; row: number; pos: number } // col = dãy (0-based), row = bàn, pos = chỗ in the desk

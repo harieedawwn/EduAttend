@@ -49,7 +49,7 @@ export function headerBlock(wb: Workbook, sh: SheetSpec, o: ExportOptions, lastC
 }
 
 /** Signature block from `row`: date right, BGH left (optional), GVCN right with room to sign, teacher name. Returns the next free row. */
-export function footerBlock(wb: Workbook, sh: SheetSpec, o: ExportOptions, lastCol: number, row: number, teacher: string): number {
+export function footerBlock(wb: Workbook, sh: SheetSpec, o: ExportOptions, lastCol: number, row: number, teacher: string, role: string = D.gvcn): number {
   const mid = Math.max(2, Math.floor(lastCol / 2));
   const st = (bold: boolean, italic = false) => wb.style({ bold, size: 12, h: 'center', v: 'center', ...(italic ? { color: '374151' } : {}) });
   const right = (r: number, v: string, bold: boolean, italic = false) => {
@@ -61,7 +61,7 @@ export function footerBlock(wb: Workbook, sh: SheetSpec, o: ExportOptions, lastC
     sh.merges!.push(`${ref(1, r)}:${ref(mid, r)}`);
   };
   right(row, signDateText(o), false, true);
-  right(row + 1, D.gvcn, true);
+  right(row + 1, role, true);
   right(row + 2, D.sign, false, true);
   if (o.bgh) { leftCell(row + 1, D.bgh, true); leftCell(row + 2, D.bghSign, false, true); }
   for (const r of [row + 3, row + 4]) sh.rowHeights!.set(r, 22); // room to sign

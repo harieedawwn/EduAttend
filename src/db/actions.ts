@@ -1,5 +1,6 @@
 // The only place that writes data (CLAUDE.md). Each action writes the row with a fresh HLC AND appends an Op
 // to the outbox in one transaction. Skeleton: later phases add the rest (closeSession, upsertStudent, …).
+import type { Table } from 'dexie';
 import { db, getMeta, setMeta } from './schema';
 import { localDate, newId, sessionId as makeSessionId } from './ids';
 import { isAbsent, isLate, NOTE_MAX, type ReasonCode } from '../types/attendance';
@@ -170,7 +171,8 @@ export async function ensureSession(classId: string, date: string, slot: Slot, m
 
 /** Mark one student; creates the session first when needed. Same transaction, so a reload never sees half. */
 export async function markStudent(i: SetMarkInput & { slot: Slot; mode: Mode }): Promise<Mark | null> {
-  return db.transaction('rw', db.sessions, db.marks, db.outbox, db.meta, async () => {
+  return db.transaction('rw', db.classes, db.sessions, db.marks, db.outbox, db.meta, async () => {
+    if ((await db.classes.get(i.classId))?.yearClosed) return null; // P24: last year's class is read-only
     // a closed session is locked for every role until "Mở lại" (bugs-1.0 #2)
     const cur = await db.sessions.get(makeSessionId(i.classId, i.date, i.slot));
     if (cur && cur.status !== 'open') return null; // closed or holiday: locked until reopened
@@ -201,7 +203,7 @@ export async function markRange(i: RangeInput): Promise<RangeResult> {
   return db.transaction('rw', db.classes, db.sessions, db.marks, db.outbox, db.meta, async () => {
     const out: RangeResult = { marks: [], before: [], skipped: 0 };
     const cls = await db.classes.get(i.classId);
-    if (!cls) return out;
+    if (!cls || cls.yearClosed) return out;
     const { mainSlot, mode } = cls.settings;
     const sessions = await db.sessions.where('classId').equals(i.classId).filter((s) => s.date >= i.from && s.date <= i.to).toArray();
     const holidays = new Set(sessions.filter((s) => s.status === 'holiday').map((s) => s.date));
@@ -237,7 +239,7 @@ export async function editCells(classId: string, edits: readonly CellEdit[], by 
   return db.transaction('rw', db.classes, db.sessions, db.marks, db.outbox, db.meta, async () => {
     const out: RangeResult = { marks: [], before: [], skipped: 0 };
     const cls = await db.classes.get(classId);
-    if (!cls) return out;
+    if (!cls || cls.yearClosed) return out;
     const { mainSlot, mode } = cls.settings;
     const dates = [...new Set(edits.map((e) => e.date))];
     const target = new Map<LocalDate, string>();
@@ -274,7 +276,7 @@ export async function editCells(classId: string, edits: readonly CellEdit[], by 
 export async function setHoliday(classId: string, date: LocalDate): Promise<Session | null> {
   return db.transaction('rw', db.classes, db.sessions, db.outbox, db.meta, async () => {
     const cls = await db.classes.get(classId);
-    if (!cls) return null;
+    if (!cls || cls.yearClosed) return null;
     const s = await ensureSession(classId, date, cls.settings.mainSlot, cls.settings.mode);
     const next: Session = { ...s, status: 'holiday' };
     delete next.closedAt; delete next.closedBy;
@@ -440,3 +442,54 @@ export async function rotateCardTokens(studentIds: string[], tokens?: ReadonlyMa
     return out;
   });
 }
+
+// ---------- backup / restore, new school year (P24, spec v2 §7) ----------
+export interface BackupClass { cls: Omit<LocalClass, 'token' | 'cursor'>; students: Student[]; members: Member[]; sessions: Session[]; marks: Mark[]; groupsDone: GroupDone[] }
+export interface RestoreResult { classes: number; added: number; kept: number }
+
+/** Restore merges row by row, larger hlc wins (never overwrites newer). Classes new to this device come back as local
+ *  notebooks (no token: a backup never carries access). Rows that win in a class that syncs are queued like any edit. */
+export async function mergeBackup(list: readonly BackupClass[]): Promise<RestoreResult> {
+  const c = await getClock();
+  const res: RestoreResult = { classes: 0, added: 0, kept: 0 };
+  await db.transaction('rw', [db.classes, db.students, db.members, db.sessions, db.marks, db.groupsDone, db.outbox, db.meta], async () => {
+    for (const b of list) {
+      let local = await db.classes.get(b.cls.id);
+      if (!local) { local = { ...b.cls, cursor: 0, myRole: 'owner' } as LocalClass; delete local.myMemberId; await db.classes.put(local); }
+      else if (b.cls.hlc > local.hlc) await db.classes.put({ ...local, name: b.cls.name, settings: b.cls.settings, createdAt: b.cls.createdAt, hlc: b.cls.hlc });
+      res.classes++;
+      const sync = !!local.token;
+      const take = async <T extends { hlc: string }, K>(t: Table<T, K>, key: K, row: T, op: (r: T) => Op | null) => {
+        const cur = await t.get(key);
+        if (cur && cur.hlc >= row.hlc) { res.kept++; return; }
+        await t.put(row); res.added++;
+        const o = sync ? op(row) : null;
+        if (o) await db.outbox.add(o);
+      };
+      const base = { classId: b.cls.id, createdAt: Date.now() };
+      const id = () => crypto.randomUUID();
+      for (const r of b.students) await take(db.students, r.id, r, (x) => ({ ...base, opId: id(), kind: 'student', student: x }));
+      for (const r of b.sessions) await take(db.sessions, r.id, r, (x) => ({ ...base, opId: id(), kind: 'session', session: x }));
+      for (const r of b.marks) await take(db.marks, [r.sessionId, r.studentId] as [string, string], r, (x) => ({ ...base, opId: id(), kind: 'mark', mark: x }));
+      for (const r of b.groupsDone) await take(db.groupsDone, [r.sessionId, r.group] as [string, number], r, (x) => ({ ...base, opId: id(), kind: 'groupDone', groupDone: x }));
+      if (!local.token) for (const m of b.members) if (!(await db.members.get(m.id))) await db.members.put(m);
+      const top = maxOf([...b.students, ...b.sessions, ...b.marks, ...b.groupsDone]);
+      if (top) c.receive(top);
+    }
+    await setMeta('hlc', c.state);
+  });
+  return res;
+}
+const maxOf = (rows: { hlc: string }[]) => rows.reduce((a, r) => (r.hlc > a ? r.hlc : a), '');
+
+/** "Sang năm học mới": these classes become read-only on this device (still exportable). No op: it is a device decision. */
+export const closeYear = (classIds: readonly string[]) =>
+  db.transaction('rw', db.classes, async () => { for (const id of classIds) await db.classes.update(id, { yearClosed: true }); });
+
+/** After the server copy of a class was deleted: the class stays here as a local notebook; queued ops are dropped. */
+export const detachFromServer = (classId: string) =>
+  db.transaction('rw', db.classes, db.outbox, db.failedOps, async () => {
+    await db.classes.where('id').equals(classId).modify((x) => { delete x.token; delete x.myMemberId; x.cursor = 0; });
+    await db.outbox.where('classId').equals(classId).delete();
+    await db.failedOps.where('classId').equals(classId).delete();
+  });
