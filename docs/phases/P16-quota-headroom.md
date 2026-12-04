@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T05:36Z
 Needs: P15
 Touches: worker/src/sync.ts, worker/src/ops.ts, worker/src/pull.ts, worker/test/**, src/db/actions.ts (scan close only)
 Model: Sonnet 5.5 · high — changes the write path of the sync protocol; must stay idempotent
