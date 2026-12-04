@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T05:45Z
 Needs: P16
 Touches: src/types/**, src/db/**, src/sync/**, worker/src/**, worker/schema.sql, worker/test/**, src/features/report/ReportPage.tsx, src/features/report/stats.ts
 Model: Sonnet 5.5 · high — schema migration on live data with 1.1 clients still syncing; compat mistakes lose data
