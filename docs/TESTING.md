@@ -15,3 +15,13 @@ Những việc máy ảo không làm thay được. Thấy lỗi thì ghi một 
 11. **Điện thoại thật, tên dài**: lớp 6 tổ, tên học sinh 4–5 chữ; Tổ 1 hiện đầy đủ, "Theo tổ" không tràn ngang; nút Quay lại của Android đóng bảng đang mở rồi mới thoát màn.
 12. **In thẻ cả lớp** (Android): một lần mở bảng chia sẻ cho cả lớp; bấm huỷ thì mã trên thẻ không đổi.
 13. **Biểu tượng**: sau cài bản 1.1.0, biểu tượng ở màn hình chính Android và thanh tác vụ Windows sắc nét, không vỡ cạnh.
+
+## Thêm cho bản 2.0
+14. **Mã hoá**: lớp cũ (1.1) → cập nhật lên 2.0 → mở lại lớp: tên vẫn đọc được trên cả hai máy; máy còn bản 1.1 thì báo "Cập nhật ứng dụng để tiếp tục". Vào lớp bằng mã mời trên máy mới: thấy tên học sinh, không thấy ký tự lạ (`e1:…`).
+15. **Danh sách 45 em, màn 360 px**: bật "Chữ lớn" + giao diện tối; tên dài xuống dòng, không tràn ngang; dòng tóm tắt "Có mặt 42/45 · Nghỉ P · Nghỉ K · Trễ" luôn thấy; không còn chữ "bàn" hay sơ đồ chỗ ngồi.
+16. **Chấm điểm 2.0**: chạm một em → chọn Nghỉ có phép → chọn 2 lý do + ghi chú → "Nghỉ nhiều ngày" 5 ngày (Chủ nhật bị bỏ qua) → hoàn tác một chạm → "Nghỉ cả lớp ngày này": ngày đó xám, không tính buổi.
+17. **Windows**: cửa sổ mở 1180×760 ở lần đầu sau khi cập nhật; menu bên trái đủ 7 mục; "Sổ chuyên cần" chỉ xem cho đến khi bấm "Chỉnh sửa sổ"; phím mũi tên, P/K/T, Delete, kéo chọn nhiều ô; ô sửa sau khi đã chốt có chấm nhỏ và chú thích "Sửa bởi…".
+18. **Xuất file**: tạo 3 mẫu (sổ tháng, tổng hợp học kỳ, báo cáo tuần) → mở bằng Excel → in thử một trang A4, có tiêu đề trường, chữ ký GVCN, "Trang x/y"; "Sao chép cột Nghỉ P / Nghỉ K" dán được vào file của trường. Windows: "In / Lưu PDF" ra đúng trang.
+19. **Gộp báo cáo trường**: thả vài file báo cáo tuần của nhiều lớp (và một file Excel khác) → ra một sổ theo khối; file lạ được liệt kê là bị bỏ qua.
+20. **Sao lưu / Khôi phục / Sang năm học mới**: sao lưu → xoá dữ liệu trình duyệt → khôi phục: đủ lớp; sang năm học mới tạo được lớp mới từ danh sách cũ, lớp cũ chỉ xem và vẫn xuất được.
+

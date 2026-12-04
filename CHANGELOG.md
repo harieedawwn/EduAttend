@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+- Điểm danh theo danh sách: STT, họ tên đầy đủ, trạng thái bằng chữ ("Nghỉ P", "Nghỉ K", "Trễ 07:18"); sắp theo STT, tên A→Z hoặc tổ; tìm tên không cần gõ dấu; bỏ sơ đồ chỗ ngồi
+- Giao diện gọn, nghiêm túc hơn; công tắc "Chữ lớn" ở Cài đặt → Giao diện
+- Máy tính: menu bên trái, "Sổ chuyên cần" như sổ giấy (xem trước, bấm "Chỉnh sửa sổ" mới sửa, gõ P/K/T), "Thống kê" theo HK1/HK2/cả năm, quản lý học sinh (chuyển đi, đánh lại STT theo ABC)
+- Học sinh chuyển đi vẫn hiện đúng ở các tháng trước khi họ còn học
+- Xuất file đúng mẫu nhà trường: sổ chuyên cần tháng, tổng hợp học kỳ/cả năm, báo cáo tuần; có tiêu đề, chữ ký, in vừa một trang A4
+- "Gộp sổ kiểm diện các lớp" thành báo cáo toàn trường, ngay trên máy
+- "Sao lưu toàn bộ sổ", "Khôi phục từ tệp" và "Sang năm học mới" ở Cài đặt → Dữ liệu
+- Tên học sinh, lý do nghỉ và ghi chú được mã hoá trên máy trước khi đồng bộ; máy chủ chỉ giữ dữ liệu đã mã hoá. Hãy giữ mã khôi phục của lớp: mất hết các máy mà không có mã thì không đọc lại được
+- Bản app cũ hơn 2.0 sẽ được yêu cầu cập nhật để tiếp tục đồng bộ lớp đã mã hoá
+
 ## 2.0.0-beta.1
 - Chấm điểm: chọn nhiều lý do cho một bạn (nghỉ: có đơn, việc gia đình, sức khỏe…; trễ: kẹt xe, hỏng xe, mưa bão…) và ghi chú một dòng
 - "Nghỉ nhiều ngày": một bạn nghỉ nhiều ngày liền, tự bỏ Chủ nhật và ngày nghỉ toàn lớp, hoàn tác một chạm
