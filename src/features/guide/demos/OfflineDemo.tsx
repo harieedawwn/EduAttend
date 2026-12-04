@@ -1,8 +1,8 @@
 // Card "Mất mạng vẫn chấm được": "Chờ có mạng" appears, a late mark is added as usual, then the pill goes away.
 import { useRef } from 'react';
-import { SeatMap } from '../../checkin/SeatMap';
+import { NameList } from '../../checkin/NameList';
 import { MarkSheet } from '../../checkin/MarkSheet';
-import { NO_FLAGS, Phone, SETTINGS, SHORT, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, useScript, type DemoCtx } from './kit';
+import { NO_FLAGS, Phone, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, useScript, type DemoCtx } from './kit';
 
 const WHO = STUDENTS[9]!;
 export const LENGTH = 4600;
@@ -14,7 +14,7 @@ export function OfflineDemo({ ctx }: { ctx: DemoCtx }) {
     length: LENGTH,
     steps: [
       { at: 300, do: () => go(1) },
-      ...tapOn(ctx.ptr, q, 800, `.seat[aria-label^="${WHO.name}"]`, () => go(2)),
+      ...tapOn(ctx.ptr, q, 800, `.nl-row[data-sid="${WHO.id}"]`, () => go(2)),
       ...tapOn(ctx.ptr, q, 1800, '.mk-b.b-late', () => go(3)),
       { at: 3500, do: () => go(4) },
     ],
@@ -23,7 +23,7 @@ export function OfflineDemo({ ctx }: { ctx: DemoCtx }) {
   return (
     <Phone screenRef={root}>
       <Screen present={presentCount(marks)} pill={ph >= 1 && ph <= 3}>
-        <SeatMap students={STUDENTS} settings={SETTINGS} marks={marks} short={SHORT} flags={NO_FLAGS} pop={ph >= 3 ? { id: WHO.id, n: 1 } : undefined} onSeat={noop} />
+        <NameList students={STUDENTS} marks={marks} flags={NO_FLAGS} pop={ph >= 3 ? { id: WHO.id, n: 1 } : undefined} onRow={noop} />
       </Screen>
       <MarkSheet student={ph === 2 ? WHO : undefined} onPick={noop} onClose={ctx.exit} />
     </Phone>

@@ -5,19 +5,22 @@ import { ClipboardCopy, Search } from 'lucide-react';
 import { Button, Segmented, runToastUndo, useToast } from '../../ui';
 import { vi } from '../../constants/vi';
 import { hhmm } from '../../db/ids';
-import { closeSession, markStudent, moveSeat, reopenSession, setGroupDone } from '../../db/actions';
+import { closeSession, markStudent, reopenSession, setGroupDone } from '../../db/actions';
 import { sound } from '../../sound/sound';
 import { haptic } from '../../platform/haptics';
 import { fold } from '../../lib/text';
 import { useClasses } from '../home/useClasses';
 import { useSyncPoll } from '../../sync/usePoll';
 import { reportText } from '../report/copyText';
-import { isAbsent, type MarkSource, type MarkStatus, type Reason, type Seat, type Slot, type Student, type View } from '../../types/attendance';
+import { isAbsent, isLate, type MarkSource, type MarkStatus, type Reason, type Slot, type Student } from '../../types/attendance';
 import { ScanList } from '../scan/ScanList';
 import { UnscannedSheet } from '../scan/UnscannedSheet';
+import { exception } from './status';
+import { useSort, type Sort } from './useSort';
 import { useCheckin, slotNow } from './useCheckin';
 import { SessionHeader } from './SessionHeader';
-import { SeatMap } from './SeatMap';
+import { NameList } from './NameList';
+import { sortByName } from '../../lib/sortVi';
 import { GroupList } from './GroupList';
 import { MarkSheet } from './MarkSheet';
 import { SlotSheet } from './SlotSheet';
@@ -38,11 +41,12 @@ export function SessionPage() {
   const date = useToday(() => { setSlot(slotNow()); setOpenId(undefined); toast.show(vi.session.newDay); }); // overnight (bugs-1.0 #15)
   const d = useCheckin(classId, date, slot);
   const classes = useClasses();
-  const [view, setView] = useState<View | undefined>();
+  const [view, setView] = useState<'list' | 'group' | undefined>();
+  const [sort, setSort] = useSort(classId);
+  const [only, setOnly] = useState(false);
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string>();
   const [slotOpen, setSlotOpen] = useState(false);
-  const [arrange, setArrange] = useState<string | undefined>();
   const [pop, setPop] = useState<{ id: string; n: number }>();
   const [copyText, setCopyText] = useState<string>();
   const [scanning, setScanning] = useState(false);
@@ -55,7 +59,7 @@ export function SessionPage() {
   const closed = d?.session?.status === 'closed';
   const scanMode = mode === 'scan';
   useSyncPoll(classId, mode === 'group' && (role === 'owner' || role === 'class')); // group review: refresh every 10 s while open
-  const v = view ?? d?.cls.settings.view ?? 'map';
+  const v: 'list' | 'group' = view ?? (d?.cls.settings.view === 'group' ? 'group' : 'list');
   // tổ trưởng sees only their tổ
   const students = useMemo(() => (d ? (role === 'group' && d.cls.myGroup ? d.students.filter((s) => s.group === d.cls.myGroup) : d.students) : []), [d, role]);
   const groups = useMemo(() => [...new Set(students.map((s) => s.group))].sort((a, b) => a - b), [students]);
@@ -82,21 +86,12 @@ export function SessionPage() {
     toast.show(vi.mark.toast(vi.mark.status[status], s.name), scanMode && !prev ? undefined : () => { void record(s, prev?.status ?? 'present', prev?.reason, prev?.time); });
   }, [students, openId, d, record, toast, scanMode]);
 
-  const onSeat = useCallback((s: Student | undefined, seat: Seat) => {
-    if (arrange !== undefined) {
-      if (!arrange) { if (s) { sound.play('toggle'); setArrange(s.id); } return; }
-      if (s?.id === arrange) { setArrange(''); return; }
-      sound.play('select'); haptic('light');
-      void moveSeat(arrange, seat).then((g) => { if (g) toast.show(vi.session.movedToGroup(g)); });
-      setArrange('');
-      return;
-    }
-    if (!s) return;
+  const onOpen = useCallback((s: Student) => {
     if (closed) { toast.show(vi.session.lockedToast); return; } // every role: edit needs "Mở lại" (bugs-1.0 #2)
     sound.play('tap'); haptic('light');
     toast.hide();
     setOpenId(s.id);
-  }, [arrange, closed, role, toast]);
+  }, [closed, toast]);
 
   useEffect(() => { // Ctrl/⌘+Z = Hoàn tác (outside text fields)
     const onKey = (e: KeyboardEvent) => {
@@ -115,7 +110,9 @@ export function SessionPage() {
   const present = students.filter((s) => { const m = d.marks.get(s.id); return scanMode ? !!m && !isAbsent(m.status) : !isAbsent(m?.status); }).length;
   const unscanned = scanMode ? students.filter((s) => !d.marks.has(s.id)) : [];
   const openStudent = students.find((s) => s.id === openId);
-  const arranging = arrange !== undefined;
+  const count = (st: MarkStatus) => students.filter((s) => d.marks.get(s.id)?.status === st).length;
+  const shown = students.filter((s) => (!match || match.has(s.id)) && (!only || !!exception(d.marks.get(s.id))));
+  const ordered = sort === 'name' ? sortByName(shown, (s) => s.name) : sort === 'group' ? [...shown].sort((a, b) => a.group - b.group || a.order - b.order) : shown;
 
   const closeNow = () => { setScanning(false); void closeSession(classId, date, slot, mode, by); };
   const doClose = () => {
@@ -134,22 +131,28 @@ export function SessionPage() {
   };
 
   return (
-    <main className={`ck${arranging ? ' arranging' : ''}`}>
+    <main className="ck">
       <div className="ck-main">
       <SessionHeader
         classId={classId} name={d.cls.name} date={date} slot={slot} present={present} total={students.length} session={d.session}
-        showBack={(classes?.length ?? 0) > 1} canArrange={role === 'owner' && v === 'map' && !arranging} canRoster={role === 'owner'} canCards={role === 'owner' && scanMode} canReport={role === 'owner' || role === 'class'}
-        onSlot={() => setSlotOpen(true)} onArrange={() => { sound.play('toggle'); setView('map'); setArrange(''); }}
+        showBack={(classes?.length ?? 0) > 1} canRoster={role === 'owner'} canCards={role === 'owner' && scanMode} canReport={role === 'owner' || role === 'class'}
+        onSlot={() => setSlotOpen(true)}
       />
       <div className="ck-tools">
-        {!scanMode && <Segmented<View> label={vi.settings.view} value={v} onChange={(x) => { setView(x); setArrange(undefined); }} options={[{ value: 'map', label: vi.session.viewMap }, { value: 'list', label: vi.session.viewList }]} />}
+        {!scanMode && <Segmented<'list' | 'group'> label={vi.settings.view} value={v} onChange={setView} options={[{ value: 'list', label: vi.session.viewList }, { value: 'group', label: vi.session.viewGroup }]} />}
         <label className="ck-search">
           <Search size={20} strokeWidth={1.75} aria-hidden="true" />
           <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${vi.common.search}…`} aria-label={vi.common.search} />
         </label>
       </div>
-      {arranging && <p className="ck-arrange" role="status">{arrange ? vi.session.arrangeSelected(d.short.get(arrange) ?? '') : vi.session.arrangePick}</p>}
-      {mode === 'group' && role !== 'group' && !arranging && !closed && <GroupProgress groups={groups} done={d.groupsDone} />}
+      {!scanMode && (
+        <div className="ck-tools2">
+          <p className="ck-sumline num" role="status">{vi.session.sumLine(present, students.length, count('abs_ex'), count('abs_unex'), students.filter((s) => isLate(d.marks.get(s.id)?.status)).length)}</p>
+          {v === 'list' && <Segmented<Sort> label={vi.session.sort} value={sort} onChange={setSort} options={[{ value: 'order', label: vi.session.sortOrder }, { value: 'name', label: vi.session.sortName }, { value: 'group', label: vi.session.sortGroup }]} />}
+          <button type="button" className="ck-only" aria-pressed={only} onClick={() => { sound.play('toggle'); setOnly((x) => !x); }}>{vi.session.onlyAbsent}</button>
+        </div>
+      )}
+      {mode === 'group' && role !== 'group' && !closed && <GroupProgress groups={groups} done={d.groupsDone} />}
       <div className="ck-body">
         {scanMode && !closed && scanning && (
           <Suspense fallback={<p className="scan-wait" role="status">{vi.scan.loading}</p>}>
@@ -157,23 +160,24 @@ export function SessionPage() {
           </Suspense>
         )}
         {!students.length ? <p className="ck-none">{vi.session.noStudents}</p>
-          : scanMode ? <ScanList students={students} marks={d.marks} match={match} onPick={(s) => onSeat(s, s.seat ?? { col: 0, row: 0, pos: 0 })} />
-          : v === 'map'
-            ? <SeatMap students={students} settings={d.cls.settings} marks={d.marks} short={d.short} flags={d.flags} match={match} arrange={arrange} pop={pop} compact={role === 'group'} onSeat={onSeat} />
-            : <GroupList students={students} groups={groups} marks={d.marks} flags={d.flags} match={match} pop={pop} onRow={(s) => onSeat(s, s.seat ?? { col: 0, row: 0, pos: 0 })} />}
+          : scanMode ? <ScanList students={students} marks={d.marks} match={match} onPick={onOpen} />
+          : !shown.length ? <p className="ck-none">{vi.session.noMatch}</p>
+          : v === 'list'
+            ? <NameList students={ordered} marks={d.marks} flags={d.flags} pop={pop} onRow={onOpen} />
+            : <GroupList students={shown} groups={groups} marks={d.marks} flags={d.flags} match={undefined} pop={pop} onRow={onOpen} />}
       </div>
       </div>
       <aside className="ck-side">
-      <SummaryPanel students={students} marks={d.marks} unscanned={unscanned.length} onPick={(s) => onSeat(s, s.seat ?? { col: 0, row: 0, pos: 0 })} />
-      {!closed && role !== 'group' && !arranging && students.length > 0 && (
+      <SummaryPanel students={students} marks={d.marks} unscanned={unscanned.length} onPick={onOpen} />
+      {!closed && role !== 'group' && students.length > 0 && (
         <div className="ck-side-copy"><Button variant="secondary" block sound="select" onClick={() => void doCopy()}><ClipboardCopy size={20} strokeWidth={1.75} aria-hidden="true" />{vi.session.copyReport}</Button></div>
       )}
       <SessionFooter
-        role={role} myGroup={d.cls.myGroup} groupMode={mode === 'group'} session={d.session} arranging={arranging}
+        role={role} myGroup={d.cls.myGroup} groupMode={mode === 'group'} session={d.session}
         scanMode={scanMode} scanning={scanning} onScan={() => { sound.play('toggle'); setScanning((x) => !x); }}
         myDone={d.cls.myGroup ? d.groupsDone.get(d.cls.myGroup) : undefined}
         onClose={doClose} onReopen={() => { if (d.session) { void reopenSession(d.session.id); toast.show(vi.session.reopened); } }}
-        onCopy={() => void doCopy()} onArrangeDone={() => setArrange(undefined)}
+        onCopy={() => void doCopy()}
         onGroupDone={() => { void setGroupDone(classId, date, slot, mode, d.cls.myGroup ?? 1, true, by); }}
       />
       </aside>

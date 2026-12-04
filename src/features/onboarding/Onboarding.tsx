@@ -1,10 +1,10 @@
 // Product spec §5.2: one question per screen. Owner path is fully local.
 import { useState } from 'react';
 import { useLocation } from 'wouter';
-import { UserRound, Users, GraduationCap, Hand, ClipboardList, ScanLine, LayoutGrid, Rows3, School, Library } from 'lucide-react';
+import { UserRound, Users, GraduationCap, Hand, ClipboardList, ScanLine, School, Library } from 'lucide-react';
 import { vi } from '../../constants/vi';
 import { OnboardingStep } from '../../ui';
-import type { Level, Mode, View } from '../../types/attendance';
+import type { Level, Mode } from '../../types/attendance';
 import { setMeta } from '../../db/schema';
 import { createClass, type NewStudent } from '../../db/actions';
 import { HAS_API as ONLINE, } from '../../sync/api';
@@ -17,7 +17,7 @@ import './onboarding.css';
 
 const ic = (I: typeof Hand) => <I size={24} strokeWidth={1.75} aria-hidden="true" />;
 const HAS_API = !!import.meta.env.VITE_API_BASE;
-type Step = 'who' | 'code' | 'many' | 'mode' | 'view' | 'level' | 'setup';
+type Step = 'who' | 'code' | 'many' | 'mode' | 'level' | 'setup';
 
 export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
   const [, nav] = useLocation();
@@ -26,14 +26,13 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
   const [step, setStep] = useState<Step>(first);
   const [kind, setKind] = useState<JoinKind>('officer');
   const [mode, setMode] = useState<Mode>('tap');
-  const [view, setView] = useState<View>('map');
   const [level, setLevel] = useState<Level>('thcs_thpt');
-  const order: Step[] = [...(first === 'who' ? ['who' as const] : []), ...(hasClasses ? [] : ['many' as const]), 'mode', 'view', 'level', 'setup'];
+  const order: Step[] = [...(first === 'who' ? ['who' as const] : []), ...(hasClasses ? [] : ['many' as const]), 'mode', 'level', 'setup'];
   const n = order.length, at = order.indexOf(step) + 1;
   const back = (to: Step | undefined) => (order.indexOf(step) > 0 ? () => setStep(to ?? order[order.indexOf(step) - 1]!) : hasClasses ? () => nav('/') : undefined);
 
   const make = async (name: string, students: NewStudent[], groups: number, sample = false) => {
-    const cls = await createClass(name, { mode, view, level, groups }, students, sample);
+    const cls = await createClass(name, { mode, view: 'list', level, groups }, students, sample);
     if (ONLINE && !sample) void shareClass(cls.id); // in the background; the recovery code pops up when it lands
     nav(`/c/${cls.id}`, { replace: true });
   };
@@ -58,11 +57,7 @@ export function Onboarding({ hasClasses }: { hasClasses: boolean }) {
         { value: 'tap', label: vi.onboarding.mode.tap, icon: ic(Hand) },
         { value: 'group', label: vi.onboarding.mode.group, icon: ic(ClipboardList) },
         { value: 'scan', label: vi.onboarding.mode.scan, icon: ic(ScanLine) },
-      ]} onChoose={(v) => { setMode(v as Mode); setStep('view'); }} />}
-      {step === 'view' && <OnboardingStep key="view" title={vi.onboarding.viewTitle} {...common} choices={[
-        { value: 'map', label: vi.onboarding.view.map, icon: ic(LayoutGrid) },
-        { value: 'list', label: vi.onboarding.view.list, icon: ic(Rows3) },
-      ]} onChoose={(v) => { setView(v as View); setStep('level'); }} />}
+      ]} onChoose={(v) => { setMode(v as Mode); setStep('level'); }} />}
       {step === 'level' && <OnboardingStep key="level" title={vi.onboarding.levelTitle} {...common} choices={[
         { value: 'tieu_hoc', label: vi.onboarding.level.tieu_hoc, icon: ic(School) },
         { value: 'thcs_thpt', label: vi.onboarding.level.thcs_thpt, icon: ic(GraduationCap) },

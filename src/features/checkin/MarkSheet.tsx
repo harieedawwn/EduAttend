@@ -1,4 +1,4 @@
-// The mark sheet, exactly as the preview: name, "Tổ 2, bàn 3", current chip; reasons; late pair; absent pair; Có mặt.
+// The mark sheet, exactly as the preview: name, "STT 3 · Tổ 2", current chip; reasons; late pair; absent pair; Có mặt.
 import { useEffect, useRef, useState } from 'react';
 import { Sheet } from '../../ui';
 import { vi } from '../../constants/vi';

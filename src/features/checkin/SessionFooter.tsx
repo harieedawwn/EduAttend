@@ -9,16 +9,15 @@ import type { GroupDone, Role, Session } from '../../types/attendance';
 const I = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 interface FooterProps {
-  role: Role; myGroup?: number; groupMode: boolean; session?: Session; arranging: boolean; myDone?: GroupDone;
+  role: Role; myGroup?: number; groupMode: boolean; session?: Session; myDone?: GroupDone;
   scanMode?: boolean; scanning?: boolean; onScan?: () => void;
-  onClose: () => void; onReopen: () => void; onCopy: () => void; onGroupDone: () => void; onArrangeDone: () => void;
+  onClose: () => void; onReopen: () => void; onCopy: () => void; onGroupDone: () => void;
 }
 
 export function SessionFooter(p: FooterProps) {
   const closed = p.session?.status === 'closed';
   let body;
-  if (p.arranging) body = <Button variant="primary" size="footer" block onClick={p.onArrangeDone}><Check {...I} />{vi.session.arrangeDone}</Button>;
-  else if (p.role === 'group') {
+  if (p.role === 'group') {
     if (closed) return null;
     body = p.myDone
       ? <Button variant="secondary" size="footer" block disabled className="num">{vi.session.groupDoneBtn(p.myGroup ?? 1, hhmm(new Date(p.myDone.at)))}</Button>
@@ -31,7 +30,7 @@ export function SessionFooter(p: FooterProps) {
   } else {
     body = <Button variant="primary" size="footer" block sound="commit" onClick={p.onClose}><Check {...I} />{p.groupMode ? vi.session.reviewAndClose : vi.session.close}</Button>;
   }
-  const scanBtn = p.scanMode && !closed && !p.arranging && (
+  const scanBtn = p.scanMode && !closed && (
     <Button variant="secondary" size="footer" onClick={p.onScan}>{p.scanning ? <X {...I} /> : <ScanLine {...I} />}{p.scanning ? vi.scan.stop : vi.scan.start}</Button>
   );
   return <footer className="ck-foot">{scanBtn}{body}</footer>;

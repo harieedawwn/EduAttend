@@ -22,7 +22,6 @@ test('three phones converge; offline edits arrive; revoke cuts a phone off', asy
   await markAbsent(l.page, lName);
   for (const n of gNames) await markAbsent(g2.page, n);
   // tổ trưởng 2 never sees a tổ 3 student, so cannot mark one
-  await expect(g2.page.locator('button.seat', { hasText: groups[2]![1]!.split(' ').pop()! }).filter({ hasText: /^$/ })).toHaveCount(0);
   const g2Seen = await seatStates(g2.page);
   for (const n of groups[2]!) expect(g2Seen[n]).toBeUndefined();
   expect(Object.keys(g2Seen).sort()).toEqual([...groups[1]!].sort());

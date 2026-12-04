@@ -1,10 +1,11 @@
 // "Học sinh và thẻ" (product.md §5.8, owner): who has activated a phone, activation codes, Đổi máy, printed cards.
 import { useMemo, useState } from 'react';
 import { Link, useRoute } from 'wouter';
-import { ArrowLeft, Printer, QrCode } from 'lucide-react';
+import { ArrowLeft, ArrowDownAZ, Printer, QrCode } from 'lucide-react';
 import { vi } from '../../constants/vi';
 import { Button, Sheet, useToast } from '../../ui';
 import { db } from '../../db/schema';
+import { renumberByName } from '../../db/actions';
 import { HAS_API } from '../../sync/api';
 import { fold } from '../../lib/text';
 import { useLive } from '../home/useClasses';
@@ -27,6 +28,7 @@ export function StudentsPage() {
   const [codes, setCodes] = useState<{ title?: string; list: Made }>();
   const [target, setTarget] = useState<Student>();
   const [confirmAll, setConfirmAll] = useState(false);
+  const [confirmNum, setConfirmNum] = useState(false);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const students = all ?? [];
@@ -78,6 +80,9 @@ export function StudentsPage() {
           <Printer size={20} strokeWidth={1.75} aria-hidden="true" />{busy === 'print' ? vi.students.printing : vi.students.printCards}
         </Button>
       </div>
+      <Button size="footer" block sound="select" disabled={students.length < 2} onClick={() => setConfirmNum(true)}>
+        <ArrowDownAZ size={20} strokeWidth={1.75} aria-hidden="true" />{vi.students.renumber}
+      </Button>
       {err && <p className="err" role="alert">{err}</p>}
       <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${vi.common.search}…`} aria-label={vi.common.search} />
       <div className="list">
@@ -106,6 +111,11 @@ export function StudentsPage() {
         <Button size="sheet" block onClick={() => target && void print([target])}>{vi.students.printCards}</Button>
         <p className="pp-note">{vi.students.printNote}</p>
         <Button size="sheet" block onClick={() => setTarget(undefined)}>{vi.common.cancel}</Button>
+      </Sheet>
+      <Sheet open={confirmNum} onClose={() => setConfirmNum(false)} title={vi.students.renumberAsk}>
+        <p className="pp-note">{vi.students.renumberNote}</p>
+        <Button variant="primary" size="sheet" block sound="select" onClick={() => { setConfirmNum(false); void renumberByName(classId).then(() => toast.show(vi.students.renumberDone)); }}>{vi.students.renumber}</Button>
+        <Button size="sheet" block onClick={() => setConfirmNum(false)}>{vi.common.cancel}</Button>
       </Sheet>
       <Sheet open={confirmAll} onClose={() => setConfirmAll(false)} title={vi.students.printConfirm}>
         <p className="pp-note">{vi.students.printNoteAll}</p>

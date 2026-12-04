@@ -57,7 +57,7 @@ describe('roster actions', () => {
 });
 
 describe('session actions', () => {
-  it('markStudent creates the session once, close/reopen queue ops, groupDone, moveSeat swaps', async () => {
+  it('markStudent creates the session once, close/reopen queue ops, groupDone, renumber', async () => {
     const a = await import('./actions');
     const cls = await a.createClass('10A1', { groups: 2 }, [{ name: 'An', group: 1 }, { name: 'Bình', group: 1 }, { name: 'Chi', group: 2 }]);
     const st = (await db.students.where('classId').equals(cls.id).toArray()).sort((x, y) => x.order - y.order);
@@ -76,13 +76,11 @@ describe('session actions', () => {
     expect(re?.closedAt).toBeUndefined();
     await a.setGroupDone(cls.id, '2026-12-03', 'S', 'group', 2, true);
     expect(await db.groupsDone.get([closed.id, 2])).toMatchObject({ done: true });
-    // swap An (0,0,0) with Chi (1,0,0); then move An to an empty seat
-    await a.moveSeat(st[0]!.id, { col: 1, row: 0, pos: 0 });
-    expect((await db.students.get(st[0]!.id))!.seat).toEqual({ col: 1, row: 0, pos: 0 });
-    expect((await db.students.get(st[2]!.id))!.seat).toEqual({ col: 0, row: 0, pos: 0 });
-    await a.moveSeat(st[0]!.id, { col: 1, row: 3, pos: 1 });
-    expect((await db.students.get(st[0]!.id))!.seat).toEqual({ col: 1, row: 3, pos: 1 });
-    expect((await db.students.get(st[2]!.id))!.seat).toEqual({ col: 0, row: 0, pos: 0 });
+    // "Đánh lại STT theo ABC": by tên, then họ
+    await a.updateStudent(st[0]!.id, { name: 'Nguyễn Văn Chi' });
+    await a.renumberByName(cls.id);
+    const byOrder = (await db.students.where('classId').equals(cls.id).sortBy('order')).map((x) => x.name);
+    expect(byOrder).toEqual(['Bình', 'Chi', 'Nguyễn Văn Chi']);
   });
 });
 
@@ -120,24 +118,6 @@ describe('limits and settings (bugs-1.0 #3, #4)', () => {
     await markStudent({ sessionId: `${cls.id}:2026-12-03:S`, classId: cls.id, date: '2026-12-03', slot: 'S', mode: 'tap', studentId: s.id, status: 'abs_ex' });
     await removeClassFromDevice(cls.id);
     for (const t of [db.classes, db.students, db.sessions, db.marks, db.outbox]) expect(await t.count()).toBe(0);
-  });
-});
-
-describe('moveSeat across tổ (bugs-1.0 #12)', () => {
-  it('moving into another dãy changes the tổ; the swapped student follows', async () => {
-    const { createClass, moveSeat } = await import('./actions');
-    const cls = await createClass('10A1', { groups: 5 }, [{ name: 'An', group: 1 }, { name: 'Bình', group: 5 }]);
-    const [an, binh] = (await db.students.where('classId').equals(cls.id).sortBy('order'));
-    expect(await moveSeat(an!.id, binh!.seat!)).toBe(5);
-    expect((await db.students.get(an!.id))).toMatchObject({ group: 5, seat: binh!.seat });
-    expect((await db.students.get(binh!.id))).toMatchObject({ group: 1, seat: an!.seat });
-  });
-  it('moving inside the same dãy keeps the tổ and returns nothing', async () => {
-    const { createClass, moveSeat } = await import('./actions');
-    const cls = await createClass('10A1', {}, [{ name: 'An', group: 2 }]);
-    const an = (await db.students.where('classId').equals(cls.id).first())!;
-    expect(await moveSeat(an.id, { col: 1, row: 3, pos: 0 })).toBeUndefined();
-    expect((await db.students.get(an.id))!.group).toBe(2);
   });
 });
 

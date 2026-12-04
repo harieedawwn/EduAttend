@@ -1,4 +1,4 @@
-/* Session screen, two panes from 900 px: seat map fills the height on the left, a 320 px panel on the right with
+/* Session screen, two panes from 900 px: the list fills the height on the left, a 320 px panel on the right with
    who is missing, the report copy and the primary action. Below 900 px both wrappers vanish (display: contents). */
 .ck-main, .ck-side { display: contents; }
 .ck-sum, .ck-side-copy { display: none; }
@@ -25,11 +25,6 @@
   .ck-sum-n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .ck-sum-t { flex: none; font-size: var(--fs-sm); color: var(--ink-2); }
 
-  /* seats grow to fill the height (useSeatFit sets --seat-h), names on one line at 15 px */
-  .ck-main .desks { --colmin: 120px; }
-  .ck-main .seat { height: var(--seat-h, 64px); font-size: 15px; border-radius: var(--r-md); }
-  .ck-main .seat-n { display: block; white-space: nowrap; text-overflow: ellipsis; }
-  .ck-main .seat-t { font-size: var(--fs-xs); }
   .ck-main .grps { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 
   body:has(.ck-side) .toast { right: calc(320px + var(--s3)); bottom: var(--s5); }

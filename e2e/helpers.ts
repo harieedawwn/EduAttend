@@ -41,7 +41,6 @@ export async function createClass(p: Page, name: string, groups: string[][]): Pr
   await btn(p, 'Giáo viên').click();
   await btn(p, '1 lớp').click();
   await btn(p, 'Chạm nhanh').click();
-  await btn(p, 'Sơ đồ bàn').click();
   await btn(p, 'THCS, THPT').click();
   await p.getByRole('textbox', { name: 'Tên lớp' }).fill(name);
   for (let g = 0; g < groups.length; g++) {
@@ -83,13 +82,13 @@ export async function join(p: Page, code: string, name: string): Promise<string>
   return /#\/c\/([^/]+)$/.exec(p.url())![1]!;
 }
 
-const seat = (p: Page, name: string) => p.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).and(p.locator('.seat'));
+const row = (p: Page, name: string) => p.locator('.nl-row').filter({ has: p.locator('.nl-name', { hasText: new RegExp(`^${name}$`) }) });
 
-/** One exception: tap the seat → "Không phép" under Nghỉ học. */
+/** One exception: tap the row → "Không phép" under Nghỉ học. */
 export async function markAbsent(p: Page, name: string) {
-  await seat(p, name).click();
+  await row(p, name).click();
   await p.locator('.mk-pair .b-unex').last().click();
-  await expect(seat(p, name)).toHaveAttribute('data-s', 'abs_unex');
+  await expect(row(p, name).locator('.chip')).toHaveAttribute('data-s', 'abs_unex');
 }
 
 /** Settings → "Gửi ngay" once, wait until the row says everything went out; then back to the class. */
@@ -103,10 +102,10 @@ export async function sendNow(p: Page, classId: string) {
   await go(p, `/c/${classId}`);
 }
 
-/** name → data-s for every seat on screen. */
+/** name → data-s for every row on screen ("present" when the row has no chip). */
 export async function seatStates(p: Page): Promise<Record<string, string>> {
-  await expect(p.locator('button.seat').first()).toBeVisible();
-  return p.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('button.seat:not(.seat-empty)')]
-    .map((b) => [(b.getAttribute('aria-label') ?? '').split(', ')[0]!, b.dataset.s ?? 'present'])));
+  await expect(p.locator('.nl-row').first()).toBeVisible();
+  return p.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('.nl-row')]
+    .map((b) => [b.querySelector('.nl-name')?.textContent ?? '', b.querySelector<HTMLElement>('.chip')?.dataset.s ?? 'present'])));
 }
 export const absentNames = (s: Record<string, string>) => Object.keys(s).filter((k) => s[k] !== 'present').sort();

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { Count, Stamp, StatusPill } from '../../../ui';
 import { vi } from '../../../constants/vi';
 import { shortNames } from '../../../lib/text';
-import type { ClassSettings, Mark, MarkStatus, Student } from '../../../types/attendance';
+import type { Mark, MarkStatus, Student } from '../../../types/attendance';
 import { createRunner, tap, type Step } from '../script';
 import type { PointerApi } from '../pointer';
 
@@ -22,10 +22,8 @@ export interface DemoCtx {
 }
 
 // ---- fake class ----
-export const SETTINGS: ClassSettings = { mode: 'tap', view: 'map', groups: 3, level: 'thcs_thpt', mainSlot: 'S', seatsPerDesk: 2, desksPerColumn: 4, schoolYearStart: '09-01' };
 export const STUDENTS: Student[] = vi.guide.names.map((name, i) => {
-  const col = Math.floor(i / 8), row = Math.floor((i % 8) / 2), pos = i % 2;
-  return { id: `s${i}`, classId: 'guide', name, group: col + 1, order: i, seat: { col, row, pos }, archived: false, hlc: '' };
+  return { id: `s${i}`, classId: 'guide', name, group: Math.floor(i / 8) + 1, order: i, seat: null, archived: false, hlc: '' };
 });
 export const SHORT = new Map(shortNames(STUDENTS.map((s) => s.name)).map((n, i) => [STUDENTS[i]!.id, n]));
 export const NO_FLAGS = new Map();

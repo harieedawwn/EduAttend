@@ -1,12 +1,12 @@
 // Card "Giao cho lớp trưởng, tổ trưởng": invite sheet → finger picks "Quản lý cả lớp" → code 7K4M-9PQ2 appears;
-// then a second, smaller phone (the lớp trưởng's) marks a seat and both counts change.
+// then a second, smaller phone (the lớp trưởng's) marks a row and both counts change.
 import { useMemo, useRef } from 'react';
 import { renderSVG } from 'uqr';
 import { vi } from '../../../constants/vi';
 import { Button, Sheet } from '../../../ui';
-import { SeatMap } from '../../checkin/SeatMap';
+import { NameList } from '../../checkin/NameList';
 import { formatCode } from '../../onboarding/join';
-import { NO_FLAGS, Phone, SETTINGS, SHORT, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, useScript, type DemoCtx } from './kit';
+import { NO_FLAGS, Phone, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, useScript, type DemoCtx } from './kit';
 import '../../people/people.css';
 
 const WHO = STUDENTS[20]!;
@@ -22,12 +22,12 @@ export function ShareDemo({ ctx }: { ctx: DemoCtx }) {
     steps: [
       ...tapOn(ctx.ptr, q, 400, '.pp-roles .btn', () => go(1)),
       { at: 2300, do: () => go(2) },
-      ...tapOn(ctx.ptr, (sel) => mini.current?.querySelector(sel) ?? null, 2700, `.seat[aria-label^="${WHO.name}"]`, () => go(3)),
+      ...tapOn(ctx.ptr, (sel) => mini.current?.querySelector(sel) ?? null, 2700, `.nl-row[data-sid="${WHO.id}"]`, () => go(3)),
     ],
   }));
   const qr = useMemo(() => renderSVG(vi.guide.inviteCode, { border: 1 }), []);
   const marks = ph >= 3 ? marksOf(mark(WHO.id, 'abs_ex')) : marksOf();
-  const map = <SeatMap students={STUDENTS} settings={SETTINGS} marks={marks} short={SHORT} flags={NO_FLAGS} pop={ph >= 3 ? { id: WHO.id, n: 1 } : undefined} onSeat={noop} />;
+  const map = <NameList students={STUDENTS} marks={marks} flags={NO_FLAGS} pop={ph >= 3 ? { id: WHO.id, n: 1 } : undefined} onRow={noop} />;
   return (
     <>
       <Phone screenRef={root}>

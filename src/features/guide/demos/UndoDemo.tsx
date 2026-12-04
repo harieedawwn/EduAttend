@@ -1,9 +1,9 @@
-// Card "Lỡ tay thì hoàn tác": a mark lands, the toast shows, finger taps Hoàn tác, the seat is back to normal.
+// Card "Lỡ tay thì hoàn tác": a mark lands, the toast shows, finger taps Hoàn tác, the row is back to normal.
 import { useRef } from 'react';
 import { Undo2 } from 'lucide-react';
 import { vi } from '../../../constants/vi';
-import { SeatMap } from '../../checkin/SeatMap';
-import { NO_FLAGS, Phone, SETTINGS, SHORT, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, useScript, type DemoCtx } from './kit';
+import { NameList } from '../../checkin/NameList';
+import { NO_FLAGS, Phone, STUDENTS, Screen, mark, marksOf, presentCount, tapOn, useScript, type DemoCtx } from './kit';
 
 const WHO = STUDENTS[13]!;
 export const LENGTH = 4000;
@@ -22,10 +22,10 @@ export function UndoDemo({ ctx }: { ctx: DemoCtx }) {
   return (
     <Phone screenRef={root}>
       <Screen present={presentCount(marks)}>
-        <SeatMap students={STUDENTS} settings={SETTINGS} marks={marks} short={SHORT} flags={NO_FLAGS} pop={ph === 1 ? { id: WHO.id, n: 1 } : undefined} onSeat={noop} />
+        <NameList students={STUDENTS} marks={marks} flags={NO_FLAGS} pop={ph === 1 ? { id: WHO.id, n: 1 } : undefined} onRow={noop} />
       </Screen>
       <div className={`toast${ph === 1 ? ' show' : ''}`}>
-        <span className="toast-t">{vi.guide.undo.toast(SHORT.get(WHO.id) ?? '')}</span>
+        <span className="toast-t">{vi.guide.undo.toast(WHO.name.split(' ').at(-1) ?? '')}</span>
         <button type="button" className="toast-b"><Undo2 size={20} strokeWidth={1.75} aria-hidden="true" />{vi.common.undo}</button>
       </div>
     </Phone>

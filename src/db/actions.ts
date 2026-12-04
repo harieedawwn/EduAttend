@@ -8,7 +8,8 @@ import { DEFAULT_SEM2_START, DEFAULT_YEAR_END, DEFAULT_YEAR_START, normalizeSett
 import { newCardToken } from '../lib/qr-crypto';
 import { CLASS_NAME_MAX, NAME_MAX } from '../lib/text';
 import { Hlc, type HlcState } from '../sync/hlc';
-import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Seat, Session, Slot, Student, SyncResponse } from '../types/attendance';
+import { sortByName } from '../lib/sortVi';
+import type { ClassSettings, FailedOp, GroupDone, HHmm, LocalClass, LocalDate, Mark, MarkSource, MarkStatus, Member, Mode, Op, Reason, Role, Session, Slot, Student, SyncResponse } from '../types/attendance';
 
 let clock: Hlc | null = null;
 
@@ -222,22 +223,13 @@ export async function setGroupDone(classId: string, date: string, slot: Slot, mo
   });
 }
 
-const sameSeat = (a: Seat | null, b: Seat | null) => !!a && !!b && a.col === b.col && a.row === b.row && a.pos === b.pos;
-
-/** "Sắp chỗ": move a student to `to`; whoever sits there takes the student's old seat.
- *  Dãy N is tổ N (bugs-1.0 #12): moving into another dãy changes `group` too (the swapped student follows the same rule).
- *  Returns the new tổ of the moved student when it changed. */
-export async function moveSeat(studentId: string, to: Seat): Promise<number | undefined> {
-  return db.transaction('rw', db.students, db.outbox, db.meta, async () => {
-    const a = await db.students.get(studentId);
-    if (!a || sameSeat(a.seat, to)) return undefined;
-    const b = (await db.students.where('classId').equals(a.classId).toArray()).find((s) => !s.archived && s.id !== a.id && sameSeat(s.seat, to));
-    const from = a.seat;
-    const groupAt = (s: Student, seat: Seat | null) => (seat && seat.col + 1 !== s.group ? seat.col + 1 : s.group);
-    const newGroup = groupAt(a, to);
-    await putStudent({ ...a, seat: { ...to }, group: newGroup });
-    if (b) await putStudent({ ...b, seat: from ? { ...from } : null, group: groupAt(b, from) });
-    return newGroup !== a.group ? newGroup : undefined;
+/** "Đánh lại STT theo ABC": roll numbers (`order`) follow the Vietnamese name order. Leavers keep their place at the end. */
+export async function renumberByName(classId: string): Promise<void> {
+  await db.transaction('rw', db.students, db.outbox, db.meta, async () => {
+    const all = await db.students.where('classId').equals(classId).toArray();
+    const active = sortByName(all.filter((s) => !s.archived), (s) => s.name);
+    const rest = all.filter((s) => s.archived).sort((a, b) => a.order - b.order);
+    for (const [i, s] of [...active, ...rest].entries()) if (s.order !== i) await putStudent({ ...s, order: i });
   });
 }
 

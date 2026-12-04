@@ -1,4 +1,4 @@
-// P11 UI checks at 360 px: 6 tổ in the seat map and the list, a 100-character name, unknown routes.
+// P11 UI checks at 360 px: 6 tổ in the list and Theo tổ, a 100-character name, unknown routes.
 import { expect, test, type Page } from '@playwright/test';
 import { phone, skipGuide } from './helpers';
 
@@ -11,7 +11,6 @@ async function sixGroups(p: Page) {
   await btn('Giáo viên').click();
   await btn('1 lớp').click();
   await btn('Chạm nhanh').click();
-  await btn('Sơ đồ bàn').click();
   await btn('THCS, THPT').click();
   await p.getByRole('textbox', { name: 'Tên lớp' }).fill('10A1');
   await p.getByRole('radio', { name: '6', exact: true }).first().click();
@@ -28,25 +27,21 @@ async function sixGroups(p: Page) {
   await skipGuide(p);
 }
 
-test('6 tổ at 360 px: Tổ 1 is reachable, the list does not overflow', async ({ browser }) => {
+test('30 students at 360 px: rows ≥ 56 px, the 100-character name wraps, nothing overflows', async ({ browser }) => {
   const { page: p } = await phone(browser);
   await sixGroups(p);
-  const head = p.locator('.desks-h', { hasText: 'Tổ 1' });
-  await expect(head).toBeVisible();
-  // #5: the first column starts inside the screen and the strip scrolls from Tổ 1
-  const box = (await head.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(await p.locator('.map-scroll').evaluate((e) => e.scrollLeft)).toBe(0);
-  expect(await p.locator('.map-scroll').evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true); // 6 × 72 px does not fit: scrolls
-  await p.screenshot({ path: '.e2e/ui-map-360.png' });
-  // #6: "Theo tổ" with the 100-character name stays inside 360 px
+  await expect(p.locator('.nl-row').first()).toBeVisible();
+  const over = () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(await over()).toBeLessThanOrEqual(0);
+  const heights = await p.locator('.nl-row').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(56);
+  const nm = p.locator('.nl-name').first();
+  expect(await nm.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true); // wraps, no ellipsis
+  await p.screenshot({ path: '.e2e/ui-list-360.png' });
+  // #6: "Theo tổ" with the long name stays inside 360 px
   await p.getByRole('radio', { name: 'Theo tổ' }).click();
   await expect(p.locator('.grp').first()).toBeVisible();
-  const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over).toBeLessThanOrEqual(0);
-  const row = p.locator('.ck-row-n').first();
-  expect(await row.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true); // ellipsis, not overflow
-  await p.screenshot({ path: '.e2e/ui-list-360.png' });
+  expect(await over()).toBeLessThanOrEqual(0);
 });
 
 test('unknown route goes back to a real URL', async ({ browser }) => {

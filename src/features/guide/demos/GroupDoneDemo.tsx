@@ -1,9 +1,9 @@
 // Tổ trưởng variant of card 3: only their tổ, finger taps "Xong tổ 2", the button turns into "Tổ 2 xong lúc 07:20".
 import { useRef } from 'react';
-import { SeatMap } from '../../checkin/SeatMap';
+import { NameList } from '../../checkin/NameList';
 import { SessionFooter } from '../../checkin/SessionFooter';
 import type { GroupDone, Session } from '../../../types/attendance';
-import { DATE, NO_FLAGS, Phone, SETTINGS, SHORT, STUDENTS, Screen, mark, marksOf, tapOn, useScript, type DemoCtx } from './kit';
+import { DATE, NO_FLAGS, Phone, STUDENTS, Screen, mark, marksOf, tapOn, useScript, type DemoCtx } from './kit';
 
 const MINE = STUDENTS.filter((s) => s.group === 2);
 const MARKS = marksOf(mark(MINE[3]!.id, 'late_unex', '07:12'));
@@ -18,11 +18,11 @@ export function GroupDoneDemo({ ctx }: { ctx: DemoCtx }) {
     length: LENGTH,
     steps: tapOn(ctx.ptr, q, 500, '.ck-foot .btn-primary', () => go(1)),
   }));
-  const foot = <SessionFooter role="group" myGroup={2} myDone={ph >= 1 ? DONE : undefined} groupMode={false} session={SESSION} arranging={false} onClose={noop} onReopen={noop} onCopy={noop} onGroupDone={noop} onArrangeDone={noop} />;
+  const foot = <SessionFooter role="group" myGroup={2} myDone={ph >= 1 ? DONE : undefined} groupMode={false} session={SESSION} onClose={noop} onReopen={noop} onCopy={noop} onGroupDone={noop} />;
   return (
     <Phone screenRef={root}>
       <Screen present={MINE.length} total={MINE.length} foot={foot}>
-        <SeatMap students={MINE} settings={SETTINGS} marks={MARKS} short={SHORT} flags={NO_FLAGS} compact onSeat={noop} />
+        <NameList students={MINE} marks={MARKS} flags={NO_FLAGS} onRow={noop} />
       </Screen>
     </Phone>
   );

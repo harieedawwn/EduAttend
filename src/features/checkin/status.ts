@@ -1,4 +1,4 @@
-// Small display helpers shared by the seat map, list and sheet.
+// Small display helpers shared by the lists and the sheet.
 import { vi } from '../../constants/vi';
 import { isLate, type Mark, type MarkStatus, type Student } from '../../types/attendance';
 
@@ -12,6 +12,4 @@ export function seatLine(m: Mark): string {
 
 export const chipText = (m: Mark) => `${vi.mark.status[m.status]}${m.time && isLate(m.status) ? ` ${m.time}` : ''}`;
 
-export const deskLabel = (s: Student) => vi.mark.groupDesk(s.group, s.seat ? s.seat.row + 1 : undefined);
-
-export const seatKey = (col: number, row: number, pos: number) => `${col}:${row}:${pos}`;
+export const deskLabel = (s: Student) => vi.mark.groupDesk(s.group, s.order + 1);
