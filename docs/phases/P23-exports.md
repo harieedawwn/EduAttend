@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04 08:10 UTC
 Needs: P21
 Touches: src/features/report/xlsx/**, src/features/report/print/**, src/features/report/ExportDialog.tsx, src/features/settings/ClassSection.tsx (school header fields), tools/check_xlsx.py; vi.ts: new `exportV2` section only (runs in parallel with P22)
 Model: Sonnet 5.5 · medium — OOXML details are in the writer already; templates are fully specified
