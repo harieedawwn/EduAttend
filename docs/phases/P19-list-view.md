@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 07:42Z 2026-12-04
 Needs: P17
 Touches: src/features/checkin/**, src/features/roster/**, src/features/onboarding/**, src/features/guide/**, src/features/students/**, src/constants/vi.ts, src/lib/sortVi.ts
 Model: Sonnet 5.5 · medium — clear spec, testable sort, UI built from existing components
