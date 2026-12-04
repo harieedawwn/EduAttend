@@ -8,3 +8,4 @@
 .pp-off { opacity: 0.55; }
 .pp-lost { color: var(--danger, var(--ink)); font-weight: 600; }
 .pill-btn { border: 0; cursor: pointer; }
+.pp-warn { margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: var(--lh-body); overflow-wrap: anywhere; }

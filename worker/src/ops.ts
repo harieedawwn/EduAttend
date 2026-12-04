@@ -29,7 +29,7 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
   const op = raw as unknown as Op;
   switch (op.kind) {
     case 'mark': {
-      const p = parseMark(op.mark, classId);
+      const p = parseMark(op.mark, classId, me.enc);
       if ('err' in p) return rej(p.err);
       const m = p.ok;
       const grp = known.get(m.studentId);
@@ -76,7 +76,7 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
     }
     case 'student': {
       if (me.role !== 'owner') return rej('forbidden');
-      const p = parseStudent(op.student, classId);
+      const p = parseStudent(op.student, classId, me.enc);
       if ('err' in p) return rej(p.err);
       const s = p.ok;
       known.set(s.id, s.group);
@@ -95,7 +95,7 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
     }
     case 'class': {
       if (me.role !== 'owner') return rej('forbidden');
-      const p = parseClassPatch(op.cls, classId);
+      const p = parseClassPatch(op.cls, classId, me.enc);
       if ('err' in p) return rej(p.err);
       const c = p.ok;
       return { stmts: [db.prepare(

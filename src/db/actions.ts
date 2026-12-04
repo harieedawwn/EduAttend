@@ -345,7 +345,7 @@ export const removeClassFromDevice = (classId: string) =>
     await db.members.where('classId').equals(classId).delete();
     await db.outbox.where('classId').equals(classId).delete();
     await db.failedOps.where('classId').equals(classId).delete();
-    await db.meta.delete(`studentKey:${classId}`);
+    await db.meta.bulkDelete([`studentKey:${classId}`, `classKey:${classId}`, `keyReq:${classId}`, `ownName:${classId}`]);
     await db.classes.delete(classId);
   });
 

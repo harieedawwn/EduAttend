@@ -18,4 +18,7 @@ export interface Me {
   role: Role;
   group: number | null;
   studentId: string | null;
+  /** v4: the class is end-to-end encrypted (spec v2 §3) */
+  enc: boolean;
+  migrating: boolean;
 }

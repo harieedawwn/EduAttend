@@ -9,6 +9,7 @@ import { LookSection } from './LookSection';
 import './settings.css';
 import { ClassSection } from './ClassSection';
 import { AppSection } from './AppSection';
+import { DataSection } from './DataSection';
 import { SyncSection } from '../people/SyncSection';
 
 /** Reopen the guide for this device's main role: teacher if any class is ours, else the first class's role. */
@@ -33,6 +34,7 @@ export function SettingsPage() {
       <LookSection />
       <ClassSection />
       <SyncSection />
+      <DataSection />
       <AppSection />
     </main>
   );

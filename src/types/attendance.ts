@@ -52,6 +52,8 @@ export interface LocalClass extends Class {
   cursor: number; // last server seq pulled
   sample?: boolean; // the "lớp mẫu"
   lostAccess?: boolean; // server answered 401/403: sync stopped for this class (revoked)
+  enc?: boolean; // P18: personal fields are end-to-end encrypted on the server (spec v2 §3)
+  keyWait?: boolean; // P18: encrypted class, this device has asked the owner device for the class key
 }
 
 export interface Seat { col: number; row: number; pos: number } // col = dãy (0-based), row = bàn, pos = chỗ in the desk
@@ -143,6 +145,10 @@ export interface SyncResponse {
   marks: Mark[];
   groupsDone: GroupDone[];
   rejected: { opId: string; reason: string }[];
+  /** P18 */
+  enc?: boolean;
+  migrating?: boolean; // owner only: a 1.1 class whose rows are still being re-uploaded encrypted
+  keyRequests?: { memberId: string; pub: JsonWebKey }[]; // owner only: members asking for the class key
 }
 
 /** Derived, never stored */

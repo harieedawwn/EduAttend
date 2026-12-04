@@ -5,6 +5,7 @@ import { vi } from '../../constants/vi';
 import { call, ApiError } from '../../sync/api';
 import { errorText, type Result } from '../../sync/share';
 import { syncClass } from '../../sync/engine';
+import { openResponse, ownNames, saveOwnName } from '../../sync/keys';
 import { exportPub, generateKeyPair, thumbprint } from '../../lib/qr-crypto';
 import type { SyncResponse } from '../../types/attendance';
 
@@ -22,7 +23,7 @@ export async function loadIdentity(classId: string): Promise<StudentIdentity | u
   return getMeta<StudentIdentity | undefined>(keyOf(classId), undefined);
 }
 
-interface Joined { classId: string; token: string; memberId: string; studentId: string }
+interface Joined { classId: string; token: string; memberId: string; studentId: string; payload?: string }
 
 /** Activation code → key pair made on this device → server binds the public key → class + identity saved. */
 export async function activate(code: string): Promise<Result<{ classId: string }>> {
@@ -31,7 +32,8 @@ export async function activate(code: string): Promise<Result<{ classId: string }
     const devicePub = await exportPub(pair.publicKey);
     const jkt = await thumbprint(devicePub);
     const r = await call<Joined & SyncResponse>('POST', '/join', { body: { code, name: vi.onboarding.who.student, devicePub, jkt } });
-    await addRemoteClass({ classId: r.classId, token: r.token, memberId: r.memberId, role: 'student' }, r);
+    await saveOwnName(r.classId, r.studentId, code, r.payload); // P18: own name + class name, opened by the code
+    await addRemoteClass({ classId: r.classId, token: r.token, memberId: r.memberId, role: 'student' }, await openResponse(r.classId, r));
     await setMeta(keyOf(r.classId), { classId: r.classId, studentId: r.studentId, pair, jkt, token: r.token } satisfies StudentIdentity);
     void syncClass(r.classId, true);
     return { ok: true, data: { classId: r.classId } };
@@ -48,5 +50,9 @@ export interface MeInfo { name: string; className: string; marks: MeMark[] }
 export async function fetchMe(classId: string): Promise<MeInfo | undefined> {
   const cls = await db.classes.get(classId);
   if (!cls?.token) return undefined;
-  try { return await call<MeInfo>('GET', '/me', { token: cls.token }); } catch { return undefined; }
+  try {
+    const me = await call<MeInfo>('GET', '/me', { token: cls.token });
+    const own = await ownNames(classId); // encrypted classes answer with ciphertext names
+    return own ? { ...me, ...own } : me;
+  } catch { return undefined; }
 }

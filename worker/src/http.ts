@@ -1,9 +1,15 @@
 import type { Ctx } from './types';
 
-export const VERSION = '1.0.0';
+export const VERSION = '2.0.0';
 
 export class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message); }
+  constructor(public status: number, public code: string, message: string, public extra: Record<string, unknown> = {}) { super(message); }
+}
+
+/** Major version from the `X-EA-Client` header; 1.x apps send none. */
+export function clientMajor(req: Request): number {
+  const m = /^(\d+)\./.exec(req.headers.get('X-EA-Client') ?? '');
+  return m ? Number(m[1]) : 1;
 }
 
 export const E = {
@@ -17,6 +23,11 @@ export const E = {
   deviceTaken: () => new HttpError(409, 'device_taken', 'Thiết bị này đã được dùng cho học sinh khác trong lớp.'),
   alreadyActivated: () => new HttpError(409, 'already_activated', 'Học sinh này đã kích hoạt trên một thiết bị. Hãy dùng "Đổi máy".'),
   classExists: () => new HttpError(409, 'class_exists', 'Lớp này đã tồn tại trên máy chủ.'),
+  // P18: classes whose personal fields are end-to-end encrypted refuse clients that cannot read them (spec v2 §3)
+  upgrade: () => new HttpError(426, 'upgrade_required', 'Cập nhật ứng dụng để tiếp tục'),
+  needKey: () => new HttpError(409, 'need_key', 'Máy này chưa có khóa của lớp. Chờ giáo viên mở ứng dụng.'),
+  alreadyEncrypted: () => new HttpError(409, 'already_encrypted', 'Lớp đã được mã hóa.'),
+  plaintext: () => new HttpError(400, 'bad_request', 'Lớp đã mã hóa: không nhận dữ liệu cá nhân chưa mã hóa.'),
   rateLimited: () => new HttpError(429, 'rate_limited', 'Thử quá nhiều lần, vui lòng đợi một phút.'),
 };
 
@@ -35,7 +46,7 @@ export function corsHeaders(origin: string | null): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-EA-Client',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };

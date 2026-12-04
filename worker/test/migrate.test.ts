@@ -40,7 +40,7 @@ describe('schema 2 → 3', () => {
     expect(st).toMatchObject({ name: 'Nguyễn Văn Đức', archived: 1, enrolled_at: null, archived_at: null, seq: 8 });
     const mk = await db.prepare('SELECT * FROM marks').first<any>();
     expect(mk).toMatchObject({ reason: 'om', reasons: null, note: null, seq: 9 });
-    expect((await db.prepare("SELECT v FROM meta WHERE k = 'schema'").first<any>()).v).toBe('3');
+    expect((await db.prepare("SELECT v FROM meta WHERE k = 'schema'").first<any>()).v).toBe('4');
   });
 
   it('a half-finished migration (sessions renamed aside, nothing copied) is completed by the next run', async () => {

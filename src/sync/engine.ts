@@ -5,6 +5,11 @@ import { db } from '../db/schema';
 import { applyRemote, dropOp, setLostAccess } from '../db/actions';
 import type { Op, SyncResponse } from '../types/attendance';
 import { ApiError, HAS_API, call } from './api';
+import { classKey } from '../crypto/store';
+import { sealOp } from '../crypto/rows';
+import type { KeyAnswer } from '../crypto/wrap';
+import { answerKeyRequests, onNeedKey, openResponse, sendName } from './keys';
+import { continueMigration, startMigration } from './migrate';
 
 const CHUNK = 40;
 const DEBOUNCE_MS = 1500;
@@ -32,15 +37,23 @@ async function run(classId: string, force: boolean): Promise<void> {
   if (!force && f && Date.now() < f.nextAt) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { mark('failing', classId, true); return; }
   mark('sending', classId, true);
+  let last: SyncResponse | undefined;
   try {
     for (let page = 0; page < 500; page++) {
       const cur = (await db.classes.get(classId))!;
       const chunk = fails.get(classId)?.chunk ?? CHUNK;
       const ops: Op[] = (await db.outbox.where('classId').equals(classId).sortBy('createdAt')).slice(0, chunk);
       let res: SyncResponse;
+      // P18: with the class key, personal fields leave encrypted (the outbox itself stays plain)
+      const key = await classKey(classId);
       try {
-        res = await call<SyncResponse>('POST', `/classes/${classId}/sync`, { token: cls.token, body: { cursor: cur.cursor, ops } });
+        const sent = key ? await Promise.all(ops.map((o) => sealOp(key, o))) : ops;
+        res = await call<SyncResponse>('POST', `/classes/${classId}/sync`, { token: cls.token, body: { cursor: cur.cursor, ops: sent, hasKey: !!key } });
       } catch (e) {
+        if (e instanceof ApiError && e.code === 'need_key') {
+          if (await onNeedKey(classId, cls.token, cls.myMemberId ?? '', (e.data.myKey as KeyAnswer | null) ?? null)) continue;
+          break; // waiting for the owner device; local work goes on, nothing is lost
+        }
         // A 400 means some op is malformed. Narrow the chunk until the poison op is alone, then drop it.
         if (e instanceof ApiError && e.status === 400 && ops.length) {
           if (ops.length === 1) { await dropOp(ops[0]!.opId, e.code); fails.set(classId, { fails: 0, nextAt: 0, chunk: CHUNK }); continue; }
@@ -49,10 +62,13 @@ async function run(classId: string, force: boolean): Promise<void> {
         }
         throw e;
       }
+      res = await openResponse(classId, res);
       await applyRemote(classId, res, ops.map((o) => o.opId));
+      last = res;
       const left = await db.outbox.where('classId').equals(classId).count();
       if (!res.more && left === 0) break;
     }
+    if (last) await afterSync(classId, last);
     fails.delete(classId);
     mark('failing', classId, false);
   } catch (e) {
@@ -70,6 +86,28 @@ async function run(classId: string, force: boolean): Promise<void> {
   } finally {
     mark('sending', classId, false);
   }
+}
+
+const migrateTries = new Map<string, number>();
+
+/** P18 follow-ups of a full sync: owner migrates a 1.1 class, answers key requests; a pending name is sent. */
+async function afterSync(classId: string, res: SyncResponse): Promise<void> {
+  const cls = await db.classes.get(classId);
+  if (!cls?.token) return;
+  if (res.enc !== undefined && cls.enc !== res.enc) await db.classes.update(classId, { enc: res.enc, ...(res.enc ? {} : { keyWait: false }) });
+  if (cls.keyWait && res.enc) await db.classes.update(classId, { keyWait: false });
+  if (cls.myRole === 'owner' && res.enc === false) {
+    const { useRecovery } = await import('./share');
+    if (await startMigration(classId, useRecovery.getState().show) === 'started') await continueMigration(classId);
+    again.add(classId); // pull the encrypted copies (or the key wait) on the next run
+    return;
+  }
+  const tries = migrateTries.get(classId) ?? 0;
+  if (cls.myRole === 'owner' && res.migrating && tries < 3 && await classKey(classId)) {
+    migrateTries.set(classId, (await continueMigration(classId)) === 0 ? 0 : tries + 1); // a stuck row must not re-upload the class on every sync
+  }
+  if (res.keyRequests?.length) await answerKeyRequests(classId, cls.token, res.keyRequests);
+  await sendName(classId);
 }
 
 /** One class, one run at a time; a request that arrives mid-run triggers one more run afterwards. */

@@ -23,7 +23,7 @@ export default {
       const out = await hit.handler(c);
       return out instanceof Response ? out : json(out, 200, cors);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.code, message: e.message }, e.status, cors);
+      if (e instanceof HttpError) return json({ ...e.extra, error: e.code, message: e.message }, e.status, cors);
       console.error(e);
       return json({ error: 'server_error', message: 'Máy chủ gặp lỗi, vui lòng thử lại sau.' }, 500, cors);
     }

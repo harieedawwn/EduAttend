@@ -6,6 +6,7 @@ import type { FakeServer as FS } from './fakeServer';
 type Mods = {
   schema: typeof import('../db/schema'); actions: typeof import('../db/actions');
   engine: typeof import('./engine'); share: typeof import('./share'); api: typeof import('./api'); FakeServer: typeof FS;
+  store: typeof import('../crypto/store'); wrap: typeof import('../crypto/wrap');
 };
 let m: Mods;
 let server: FS;
@@ -15,8 +16,9 @@ const sid = (c: string) => `${c}:2026-12-03:S`;
 beforeAll(async () => {
   vi.stubEnv('VITE_API_BASE', 'https://api.test');
   vi.resetModules();
-  const [schema, actions, engine, share, api, fake] = await Promise.all([import('../db/schema'), import('../db/actions'), import('./engine'), import('./share'), import('./api'), import('./fakeServer')]);
-  m = { schema, actions, engine, share, api, FakeServer: fake.FakeServer };
+  const [schema, actions, engine, share, api, fake, store, wrap] = await Promise.all([import('../db/schema'), import('../db/actions'), import('./engine'), import('./share'), import('./api'), import('./fakeServer'), import('../crypto/store'), import('../crypto/wrap')]);
+  m = { schema, actions, engine, share, api, FakeServer: fake.FakeServer, store, wrap };
+  wrap.setKdfIterations(1000);
 });
 afterAll(() => vi.unstubAllEnvs());
 
@@ -24,7 +26,7 @@ afterAll(() => vi.unstubAllEnvs());
 const dbs = new Map<string, InstanceType<Mods['schema']['EduDB']>>();
 const use = (name: string) => {
   if (!dbs.has(name)) dbs.set(name, new m.schema.EduDB(`test-${name}-${Math.random()}`));
-  m.schema.swapDb(dbs.get(name)!); m.actions.resetClock();
+  m.schema.swapDb(dbs.get(name)!); m.actions.resetClock(); m.store.clearKeyCache(); // each phone has its own keys
 };
 
 beforeEach(() => { dbs.clear(); server = new m.FakeServer(); m.api.setFetch(server.fetch as typeof fetch); });
@@ -41,7 +43,10 @@ async function teacherWithClass() {
 }
 
 async function join(device: string, classId: string, role: 'class' | 'group', group?: number) {
-  const code = server.invite(classId, role, group);
+  use('A'); // the owner device makes the code and wraps the class key with it (P18)
+  const inv = await m.share.createInvite(classId, role === 'group' ? { role, group: group! } : { role }, 'x');
+  expect(inv.ok).toBe(true);
+  const code = inv.data!.code;
   use(device);
   const r = await m.share.joinWithCode(code, 'Em Lớp Trưởng');
   expect(r.ok).toBe(true);

@@ -14,6 +14,7 @@ export function RecoveryHost() {
       <p className="pp-note">{className}</p>
       <p className="pp-code num" aria-live="polite">{formatCode(code ?? '')}</p>
       <p className="pp-note">{vi.people.recoveryBody}</p>
+      <p className="pp-warn" role="note">{vi.people.recoveryWarn}</p>
       <Button variant="primary" size="sheet" block onClick={() => void copy()}>{vi.common.copy}</Button>
       <Button size="sheet" block onClick={clear}>{vi.common.done}</Button>
     </Sheet>

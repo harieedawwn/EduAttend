@@ -9,8 +9,9 @@ export const hlc = (ms: number, dev = 'dev1') => `${ms.toString(36).padStart(9, 
 export interface Res { status: number; body: any }
 
 /** Each call gets its own fake IP unless one is given, so the in-memory limiter never interferes. */
-export async function api(method: string, path: string, body?: unknown, token?: string, opts: { ip?: string; origin?: string } = {}): Promise<Res> {
+export async function api(method: string, path: string, body?: unknown, token?: string, opts: { ip?: string; origin?: string; client?: string } = {}): Promise<Res> {
   const headers: Record<string, string> = { 'CF-Connecting-IP': opts.ip ?? `10.0.0.${++n}` };
+  if (opts.client) headers['X-EA-Client'] = opts.client;
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.origin) headers.Origin = opts.origin;

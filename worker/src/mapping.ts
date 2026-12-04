@@ -45,7 +45,8 @@ export const toMark = (r: Row): Mark => ({
   status: r.status as Mark['status'],
   ...(r.time ? { time: r.time as string } : {}),
   ...(r.reason ? { reason: r.reason as Mark['reason'] } : {}),
-  ...(r.reasons ? { reasons: JSON.parse(r.reasons as string) as ReasonCode[] } : {}),
+  // encrypted classes keep one `e1:` ciphertext here; the client opens it (src/crypto/rows.ts)
+  ...(r.reasons ? { reasons: (String(r.reasons).startsWith('e1:') ? r.reasons : JSON.parse(r.reasons as string)) as ReasonCode[] } : {}),
   ...(r.note ? { note: r.note as string } : {}),
   by: r.by as string, source: r.source as Mark['source'], hlc: r.hlc as string,
 });

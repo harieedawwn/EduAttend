@@ -17,7 +17,7 @@ function ClassRow({ c }: { c: LocalClass }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const share = async () => { setBusy(true); setErr(''); const r = await shareClass(c.id); setBusy(false); if (!r.ok) setErr(r.error ?? vi.people.shareFailed); };
-  const status = c.lostAccess ? vi.sync.lostAccess : !c.token ? vi.sync.off : pending ? vi.people.pending(pending) : vi.people.synced;
+  const status = c.lostAccess ? vi.sync.lostAccess : c.keyWait ? vi.sync.keyWait : !c.token ? vi.sync.off : pending ? vi.people.pending(pending) : vi.people.synced;
   return (
     <>
       <div className="row">

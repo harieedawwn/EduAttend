@@ -19,17 +19,28 @@ const int = (v: unknown, min: number, max: number): v is number => Number.isInte
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const optText = (v: unknown, max: number) => v == null || (typeof v === 'string' && v.length <= max);
 
+/** `e1:` ciphertext from an encrypted class (spec v2 §3); max is the length of the whole string. */
+export const isSealed = (v: unknown, max = 800): v is string => typeof v === 'string' && v.length <= max && /^e1:[A-Za-z0-9_-]{38,}$/.test(v);
+/** A name field: ciphertext when the class is encrypted, plain text otherwise. */
+const nameOk = (v: unknown, max: number, enc: boolean): v is string => (enc ? isSealed(v) : text(v, max));
+
 /** Every parser returns the normalised value or a short reason string. */
 export type Parsed<T> = { ok: T } | { err: string };
 const bad = (err: string): { err: string } => ({ err });
 
 export interface MarkIn { sessionId: string; studentId: string; status: string; time: string | null; reason: string | null; reasons: string | null; note: string | null; source: string; hlc: string }
-export function parseMark(m: unknown, classId: string): Parsed<MarkIn> {
+export function parseMark(m: unknown, classId: string, enc = false): Parsed<MarkIn> {
   if (!isObj(m)) return bad('bad_mark');
   if (m.classId !== classId || typeof m.sessionId !== 'string' || !SESSION_RE.test(m.sessionId) || !m.sessionId.startsWith(classId + ':')) return bad('bad_session');
   if (!isId(m.studentId)) return bad('bad_student');
   if (!MARK_STATUS.includes(m.status as string) || !SOURCE.includes(m.source as string)) return bad('bad_mark');
   if (m.time != null && !(typeof m.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(m.time))) return bad('bad_time');
+  if (!isHlc(m.hlc)) return bad('bad_hlc');
+  if (enc) {
+    // reasons = one ciphertext of the JSON list; the 1.1 mirror would leak 'om' (health): dropped
+    if ((m.reasons != null && !isSealed(m.reasons, 400)) || (m.note != null && m.note !== '' && !isSealed(m.note, 400))) return bad('plaintext');
+    return { ok: { sessionId: m.sessionId, studentId: m.studentId, status: m.status as string, time: (m.time as string) ?? null, reason: null, reasons: (m.reasons as string) ?? null, note: (m.note as string) || null, source: m.source as string, hlc: m.hlc } };
+  }
   if (m.reason != null && !REASON.includes(m.reason as string)) return bad('bad_reason');
   let reasons: string | null = null;
   if (m.reasons != null) {
@@ -38,7 +49,6 @@ export function parseMark(m: unknown, classId: string): Parsed<MarkIn> {
     if (r.length) reasons = JSON.stringify(r);
   }
   if (!optText(m.note, 60)) return bad('bad_note');
-  if (!isHlc(m.hlc)) return bad('bad_hlc');
   return { ok: { sessionId: m.sessionId, studentId: m.studentId, status: m.status as string, time: (m.time as string) ?? null, reason: (m.reason as string) ?? null, reasons, note: (m.note as string) || null, source: m.source as string, hlc: m.hlc } };
 }
 
@@ -64,10 +74,10 @@ export function parseGroupDone(g: unknown, classId: string): Parsed<GroupDoneIn>
 }
 
 export interface StudentIn { id: string; name: string; group: number; order: number; seat: string | null; roleTag: string | null; archived: boolean; enrolledAt: string | null; archivedAt: string | null; cardToken: string | null; hlc: string }
-export function parseStudent(s: unknown, classId: string): Parsed<StudentIn> {
+export function parseStudent(s: unknown, classId: string, enc = false): Parsed<StudentIn> {
   if (!isObj(s)) return bad('bad_student');
   if (s.classId !== classId || !isId(s.id)) return bad('bad_student');
-  if (!text(s.name, 100) || !int(s.group, 1, 12) || !int(s.order, 0, 100000)) return bad('bad_student');
+  if (!nameOk(s.name, 100, enc) || !int(s.group, 1, 12) || !int(s.order, 0, 100000)) return bad('bad_student');
   let seat: string | null = null;
   if (s.seat != null) {
     const t = s.seat;
@@ -82,8 +92,8 @@ export function parseStudent(s: unknown, classId: string): Parsed<StudentIn> {
 }
 
 export interface ClassPatchIn { name: string; settings: string; hlc: string }
-export function parseClassPatch(c: unknown, classId: string): Parsed<ClassPatchIn> {
-  if (!isObj(c) || c.id !== classId || !text(c.name, 60) || !isObj(c.settings) || !isHlc(c.hlc)) return bad('bad_class');
+export function parseClassPatch(c: unknown, classId: string, enc = false): Parsed<ClassPatchIn> {
+  if (!isObj(c) || c.id !== classId || !nameOk(c.name, 60, enc) || !isObj(c.settings) || !isHlc(c.hlc)) return bad('bad_class');
   const settings = JSON.stringify(c.settings);
   if (settings.length > 2000) return bad('bad_class');
   return { ok: { name: (c.name as string).trim(), settings, hlc: c.hlc } };
@@ -92,4 +102,4 @@ export function parseClassPatch(c: unknown, classId: string): Parsed<ClassPatchI
 export const isPublicJwk = (j: unknown): j is { crv: string; kty: string; x: string; y: string } =>
   isObj(j) && j.kty === 'EC' && j.crv === 'P-256' && text(j.x, 100) && text(j.y, 100);
 
-export { int as isInt, text as isText };
+export { int as isInt, text as isText, nameOk };

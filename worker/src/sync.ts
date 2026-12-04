@@ -2,6 +2,7 @@ import { authenticate } from './auth';
 import { bumpSeq, isConstraintError } from './db';
 import { E, readJson } from './http';
 import { buildOp, loadKnown } from './ops';
+import { keyRequests, myKey } from './keys';
 import { pull } from './pull';
 import type { Ctx } from './types';
 import { isInt } from './validate';
@@ -16,6 +17,11 @@ export async function syncRoute(c: Ctx) {
   if (body.ops.length > MAX_OPS) throw E.tooMany();
 
   const db = c.env.DB;
+  // P18: staff of an encrypted class must hold K, or they would write plain names and read nothing.
+  // The answer carries this member's wrapped copy when the owner device has made one.
+  if (me.enc && me.role !== 'student' && body.hasKey !== true) {
+    throw Object.assign(E.needKey(), { extra: { myKey: await myKey(db, me.id) } });
+  }
   const rejected: { opId: string; reason: string }[] = [];
   const stmts: D1PreparedStatement[] = [];
 
@@ -34,5 +40,6 @@ export async function syncRoute(c: Ctx) {
       }
     }
   }
-  return { ...(await pull(db, me, cursor)), rejected };
+  const keys = me.enc && me.role === 'owner' ? { migrating: me.migrating, keyRequests: await keyRequests(db, me.classId) } : {};
+  return { ...(await pull(db, me, cursor)), rejected, enc: me.enc, ...keys };
 }

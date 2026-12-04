@@ -55,7 +55,7 @@ export function PeoplePage() {
             {live.map((m) => (
               <div key={m.id} className={`row${m.revokedAt ? ' pp-off' : ''}`}>
                 <span className="row-t">
-                  {m.name}{m.id === cls.myMemberId && <span className="pp-me"> · {vi.people.you}</span>}
+                  {m.name || roleName(m)}{m.id === cls.myMemberId && <span className="pp-me"> · {vi.people.you}</span>}
                   <span className="row-s">{roleName(m)} · {m.revokedAt ? vi.people.revoked : m.lastSeenAt ? vi.people.lastSeen(lastSeenText(m.lastSeenAt)) : vi.people.neverSeen}</span>
                 </span>
                 {!m.revokedAt && m.id !== cls.myMemberId && <Button onClick={() => setTarget(m)}>{vi.people.revoke}</Button>}
@@ -66,7 +66,7 @@ export function PeoplePage() {
         </>
       )}
       <InviteSheet open={invite} classId={classId} groups={cls?.settings.groups ?? 4} onClose={() => setInvite(false)} />
-      <Sheet open={!!target} onClose={() => setTarget(undefined)} title={target ? vi.people.revokeConfirm(target.name) : ''}>
+      <Sheet open={!!target} onClose={() => setTarget(undefined)} title={target ? vi.people.revokeConfirm(target.name || roleName(target)) : ''}>
         <Button variant="primary" size="sheet" block onClick={() => void doRevoke()}>{vi.people.revoke}</Button>
         <Button size="sheet" block onClick={() => setTarget(undefined)}>{vi.common.cancel}</Button>
       </Sheet>

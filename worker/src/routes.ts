@@ -3,6 +3,7 @@ import {
 } from './classes';
 import { VERSION } from './http';
 import { join } from './join';
+import { answerKeys, encryptRows, startEncrypt, updateMe } from './keys';
 import { syncRoute } from './sync';
 import type { Ctx } from './types';
 
@@ -30,5 +31,9 @@ export const classesRoutes: Route[] = [
   route('POST', `${P}/classes/:id/members/:mid/revoke`, revokeMember),
   route('POST', `${P}/classes/:id/students/:sid/reset-device`, resetDevice),
   route('GET', `${P}/me`, me),
+  route('POST', `${P}/classes/:id/me`, updateMe),
+  route('POST', `${P}/classes/:id/keys`, answerKeys),
+  route('POST', `${P}/classes/:id/encrypt/start`, startEncrypt),
+  route('POST', `${P}/classes/:id/encrypt`, encryptRows),
   route('DELETE', `${P}/classes/:id`, deleteClass),
 ];

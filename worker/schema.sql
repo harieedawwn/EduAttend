@@ -1,4 +1,4 @@
--- EduAttend D1 schema v3. Applied idempotently by the Worker (see docs/spec/data.md §7).
+-- EduAttend D1 schema v4. Applied idempotently by the Worker (see docs/spec/data.md §7).
 -- Every mutable row carries hlc (last-writer-wins) and seq (server cursor for pulls).
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, v INTEGER NOT NULL);
@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS classes (
   name TEXT NOT NULL,
   settings TEXT NOT NULL DEFAULT '{}',          -- JSON ClassSettings (mode, view, groups, level, seatsPerDesk, ...)
   created_at INTEGER NOT NULL,
+  enc INTEGER NOT NULL DEFAULT 0,               -- v4: 1 = personal fields are end-to-end encrypted (spec v2 §3)
+  enc_by TEXT,                                  -- v4: member whose device made the class key
+  migrating INTEGER NOT NULL DEFAULT 0,         -- v4: 1 while the owner device re-uploads 1.1 rows encrypted
   hlc TEXT NOT NULL, seq INTEGER NOT NULL
 );
 
@@ -42,6 +45,8 @@ CREATE TABLE IF NOT EXISTS members (
   created_at INTEGER NOT NULL,
   last_seen_at INTEGER,
   revoked_at INTEGER,
+  key_pub TEXT,                                 -- v4: ECDH P-256 JWK of a device asking for the class key
+  key_wrapped TEXT,                             -- v4: owner's answer {epk, data}; K never in clear here
   seq INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS members_class_seq ON members (class_id, seq);
@@ -56,6 +61,7 @@ CREATE TABLE IF NOT EXISTS codes (               -- invite, activation and recov
   label TEXT,
   expires_at INTEGER,                           -- NULL for recovery
   used_at INTEGER,
+  wrapped TEXT,                                 -- v4: class key wrapped by the code (invite/recovery) or the student's encrypted name (activation)
   created_by TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS codes_class ON codes (class_id);
@@ -103,4 +109,4 @@ CREATE INDEX IF NOT EXISTS groups_done_class_seq ON groups_done (class_id, seq);
 
 DROP TABLE IF EXISTS seen_ops;                    -- v2: ops are idempotent by hlc, no replay table (P16)
 
-INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '3');
+INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '4');

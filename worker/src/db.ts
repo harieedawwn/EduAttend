@@ -23,6 +23,9 @@ export function ensureSchema(db: D1Database): Promise<void> {
 const ADDED_COLUMNS: [string, string, string][] = [
   ['students', 'enrolled_at', 'TEXT'], ['students', 'archived_at', 'TEXT'],
   ['marks', 'reasons', 'TEXT'], ['marks', 'note', 'TEXT'],
+  // schema 4 (P18, end-to-end encryption)
+  ['classes', 'enc', 'INTEGER NOT NULL DEFAULT 0'], ['classes', 'enc_by', 'TEXT'], ['classes', 'migrating', 'INTEGER NOT NULL DEFAULT 0'],
+  ['members', 'key_pub', 'TEXT'], ['members', 'key_wrapped', 'TEXT'], ['codes', 'wrapped', 'TEXT'],
 ];
 
 async function tableSql(db: D1Database, name: string): Promise<string | null> {
