@@ -11,9 +11,9 @@ The icon's own materials: cream paper (the register page), blue ink (what the te
 `<html data-palette data-theme>`; Settings → "Màu giao diện" offers three palettes + Sáng / Tối / Theo máy (pref `palette`, `theme` in `src/app/prefs.ts`).
 | Palette | Leads with | Use |
 |---|---|---|
-| `son` — Dấu son (**default**, user pick 2026-12-03) | red-seal primary, blue for selection/focus | everyone unless they change it |
-| `muc` — Mực xanh | blue-ink primary, red only as the seal/dot | option |
-| `trang` — Trắng tinh | cool white, blue primary | option |
+| `son` — Đỏ (**default**, user pick 2026-12-03) | red-seal primary, blue for selection/focus | everyone unless they change it |
+| `muc` — Xanh dương | blue-ink primary, red only as the seal/dot | option |
+| `trang` — Trắng | cool white, blue primary | option |
 `son` dark stays soft: warm graphite `oklch(.245 .01 50)`, coral primary `oklch(.75 .12 33)`; never red-on-black.
 Switching palette or theme grows the new look as a circle from the tap point (`src/app/themeSwitch.ts`, View Transitions, `--d-reveal`; instant without the API or with reduced motion). System chrome follows the live `--bg` (`src/app/chrome.ts`): `<meta theme-color>`, Android status-bar icon style, Electron window background (saved for the next launch).
 

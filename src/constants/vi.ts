@@ -555,7 +555,7 @@ export const vi = {
     themeMode: 'Sáng hay tối',
     bigText: 'Chữ lớn',
     themes: { system: 'Theo máy', light: 'Sáng', dark: 'Tối' },
-    palettes: { muc: 'Mực xanh', son: 'Dấu son', trang: 'Trắng tinh' },
+    palettes: { muc: 'Xanh dương', son: 'Đỏ', trang: 'Trắng' },
     level: 'Cấp học',
     mainSlot: 'Buổi chính',
     yearStart: 'Năm học bắt đầu',
