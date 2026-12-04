@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-04T07:55:46Z
 Needs: P20
 Touches: src/features/checkin/**, src/features/report/copyText.ts, src/features/report/copyText.test.ts, src/db/actions.ts, src/constants/vi.ts
 Model: Sonnet 5.5 · medium — spec is precise; batch writes go through existing actions
