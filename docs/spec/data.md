@@ -31,13 +31,13 @@ type Op =
   | { opId; kind: 'student'; student: Student }            // create/update/archive, seat moves
   | { opId; kind: 'class'; cls: ClassSettingsPatch }       // owner only
 ```
-`opId` = `crypto.randomUUID()`; the server ignores an opId it has seen (table `seen_ops`, pruned after 14 days).
+`opId` = `crypto.randomUUID()`; there is no seen-opId table (dropped in schema v2, P16): every upsert is idempotent through its hlc guard, so replaying an op writes nothing.
 
 ## 4. Sync protocol — one round trip
 `POST /api/classes/:classId/sync` with `{ cursor: number, ops: Op[] }` (≤ 40 ops; the client loops while the outbox has more).
 Server, in **one `db.batch()`**:
 1. `UPDATE counters SET v = v + 1 WHERE k = 'seq'` (gives this request one global seq; D1 serialises writes, so a reader never sees seq N+1 without N).
-2. For each op the caller may perform (see §6), skip if `seen_ops` has it, else upsert with `seq = (SELECT v FROM counters WHERE k='seq')` and the LWW guard, e.g.
+2. For each op the caller may perform (see §6), upsert with `seq = (SELECT v FROM counters WHERE k='seq')` and the LWW guard, e.g.
 ```sql
 INSERT INTO marks (session_id, student_id, class_id, status, time, reason, by, source, hlc, seq)
 VALUES (?,?,?,?,?,?,?,?,?,(SELECT v FROM counters WHERE k='seq'))
@@ -46,7 +46,6 @@ ON CONFLICT(session_id, student_id) DO UPDATE SET
   source=excluded.source, hlc=excluded.hlc, seq=excluded.seq
 WHERE excluded.hlc > marks.hlc;
 ```
-   plus `INSERT INTO seen_ops(id, at) VALUES (?, ?)`.
 3. Then pull: rows of this class with `seq > cursor` from `students`, `members` (owner/class only; never token hashes), `sessions`, `marks`, `groups_done`, and `classes` row, each `ORDER BY seq LIMIT 500`; response `{ cursor: maxSeqSeen, more: boolean, ... , rejected: [{opId, reason}] }`.
 Client applies pulled rows with the same LWW rule (keep the row with the larger hlc), calls `hlc.receive` on each, deletes acknowledged ops from `outbox`, stores `cursor`, loops while `more`.
 

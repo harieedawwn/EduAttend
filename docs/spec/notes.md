@@ -57,3 +57,12 @@ Findings from fact-checking the original plan (a chat with Gemini + an architect
 - Gemini (not re-checked): SMAS/vnEdu chỉ nhập file mẫu do chính hệ thống xuất; vnEdu ký hiệu P/K, ps/pc/ks/kc; trường THCS trực thuộc UBND cấp xã theo mô hình 2 cấp; khung năm học 2026–2027 khai giảng 05/09, HK1 kết thúc theo tỉnh (trước 18/01/2027).
 - Sổ kiểm diện học sinh hằng ngày (mẫu phổ biến): theo khối/lớp, tổng số HS, Thứ 2–7, cộng tuần, ghi chú, cộng khối, cộng buổi → M3 và gộp trường.
 - PowerTeacher: danh sách hoặc sơ đồ (sơ đồ phải tự tạo), điểm danh nhiều ngày, đèn báo đã điểm danh, Undo.
+
+## D1 write budget per class per school day (P16, measured by `worker/test/quota.test.ts`)
+| Mode | Before | After (no `seen_ops`) | Limit asserted |
+|---|---|---|---|
+| tap | 74 | 46 | ≤ 50 |
+| group | 150 | 94 | ≤ 100 |
+| scan | 484 | 300 | ≤ 330 |
+
+`seen_ops` cost 2 rows per op (table + its index) and was redundant: marks, sessions, groupsDone, students and class updates are LWW on hlc, so a replay writes nothing. Scan-session compaction (delete `present` rows on close) was measured and **not shipped**: it adds ~84 row writes per scan day (300 → 384) to save storage (~4–5 MB per class per year). See docs/INBOX.md for the decision.

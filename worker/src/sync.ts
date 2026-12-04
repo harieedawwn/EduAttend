@@ -7,7 +7,6 @@ import type { Ctx } from './types';
 import { isInt } from './validate';
 
 const MAX_OPS = 40;
-const SEEN_TTL_MS = 14 * 86_400_000;
 
 export async function syncRoute(c: Ctx) {
   const me = await authenticate(c, c.params.id);
@@ -29,8 +28,6 @@ export async function syncRoute(c: Ctx) {
       else stmts.push(...r.stmts);
     }
     if (stmts.length) {
-      // Occasional housekeeping, folded into the same batch.
-      if (Math.random() < 0.02) stmts.push(db.prepare('DELETE FROM seen_ops WHERE at < ?').bind(c.now - SEEN_TTL_MS));
       try { await db.batch([bumpSeq(db), ...stmts]); } catch (e) {
         if (isConstraintError(e)) throw E.badRequest(); // e.g. student id already used by another class
         throw e;

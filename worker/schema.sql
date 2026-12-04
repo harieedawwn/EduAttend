@@ -97,6 +97,6 @@ CREATE TABLE IF NOT EXISTS groups_done (
 );
 CREATE INDEX IF NOT EXISTS groups_done_class_seq ON groups_done (class_id, seq);
 
-CREATE TABLE IF NOT EXISTS seen_ops (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+DROP TABLE IF EXISTS seen_ops;                    -- v2: ops are idempotent by hlc, no replay table (P16)
 
-INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '1');
+INSERT OR REPLACE INTO meta (k, v) VALUES ('schema', '2');

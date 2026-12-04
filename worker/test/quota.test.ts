@@ -40,9 +40,9 @@ function client(tot: Tot) {
 
 let clock = 2_000_000;
 const tick = () => hlc(clock++, 'devx');
-const sessionOp = (classId: string, id: string, status: 'open' | 'closed') => ({
+const sessionOp = (classId: string, id: string, status: 'open' | 'closed', mode = 'tap') => ({
   opId: crypto.randomUUID(), classId, createdAt: Date.now(), kind: 'session',
-  session: { id, classId, date: id.split(':')[1], slot: id.split(':')[2], mode: 'tap', status, ...(status === 'closed' ? { closedAt: Date.now(), closedBy: 'x' } : {}), hlc: tick() },
+  session: { id, classId, date: id.split(':')[1], slot: id.split(':')[2], mode, status, ...(status === 'closed' ? { closedAt: Date.now(), closedBy: 'x' } : {}), hlc: tick() },
 });
 
 async function day(kind: 'tap' | 'group' | 'scan', date: string) {
@@ -84,9 +84,9 @@ async function day(kind: 'tap' | 'group' | 'scan', date: string) {
       await sync(devs[1]!, [sessionOp(c.classId, s, 'closed')]);
     } else {
       const scanned = st.slice(0, 42).map((x) => markOp(c.classId, s, x.id, 'present', tick(), { source: 'scan' }));
-      await sync(devs[0]!, [sessionOp(c.classId, s, 'open')]);
+      await sync(devs[0]!, [sessionOp(c.classId, s, 'open', 'scan')]);
       for (let i = 0; i < scanned.length; i += 4) await sync(devs[0]!, scanned.slice(i, i + 4)); // debounced bursts while scanning
-      await sync(devs[0]!, [markOp(c.classId, s, st[43]!.id, 'abs_ex', tick()), markOp(c.classId, s, st[44]!.id, 'abs_unex', tick()), sessionOp(c.classId, s, 'closed')]);
+      await sync(devs[0]!, [markOp(c.classId, s, st[43]!.id, 'abs_ex', tick()), markOp(c.classId, s, st[44]!.id, 'abs_unex', tick()), sessionOp(c.classId, s, 'closed', 'scan')]);
     }
   }
   if (kind === 'scan') tot.req += 45 * 2; // students opening their card (GET /me) — read-only, ~2 rows each
@@ -99,6 +99,6 @@ describe('quota per class per school day', () => {
     const t = await day(kind, '2026-12-03');
     const cap = Math.floor(Math.min(100_000 / t.req, 5_000_000 / Math.max(1, t.read), 100_000 / Math.max(1, t.written)));
     console.log(`QUOTA ${kind}: requests=${t.req} rows_read=${t.read} rows_written=${t.written} -> classes/day≈${cap}`);
-    expect(t.written).toBeLessThan(kind === 'scan' ? 1200 : 400);
+    expect(t.written).toBeLessThanOrEqual({ tap: 50, group: 100, scan: 330 }[kind]); // P16 budget (was 74 / 150 / 484)
   });
 });

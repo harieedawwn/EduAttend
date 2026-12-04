@@ -189,7 +189,7 @@ describe('sync semantics', () => {
     expect((await sync(t.classId, t.token, [], r.body.cursor)).body.marks).toHaveLength(0);
   });
 
-  it('a seen opId is ignored, even if replayed after a newer write', async () => {
+  it('a replayed op is ignored (hlc guard), even after a newer write', async () => {
     const t = await setup(3);
     const s = sid(t.classId);
     const op = markOp(t.classId, s, t.students[0].id, 'abs_ex', hlc(5_000_000));
@@ -198,9 +198,8 @@ describe('sync semantics', () => {
     const re = await sync(t.classId, t.token, [op], second.body.cursor);
     expect(re.body.rejected).toEqual([]);
     expect(re.body.marks).toHaveLength(0); // replay changed nothing: no row got a new seq
-    const { env } = await import('cloudflare:workers');
-    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM seen_ops WHERE id = ?').bind(op.opId).first<{ n: number }>();
-    expect(n!.n).toBe(1);
+    const again = await sync(t.classId, t.token, [op], re.body.cursor); // exact replay, nothing newer in between
+    expect(again.body.marks).toHaveLength(0);
   });
 
   it('exactly 40 ops ok, 41 rejected: client must loop', async () => {

@@ -5,8 +5,6 @@ import {
 } from './validate';
 import type { Me } from './types';
 
-const NOT_SEEN = 'WHERE NOT EXISTS (SELECT 1 FROM seen_ops WHERE id = ?)';
-
 export type Built = { stmts: D1PreparedStatement[] } | { reject: string };
 const rej = (reason: string): Built => ({ reject: reason });
 
@@ -20,12 +18,15 @@ export async function loadKnown(db: D1Database, classId: string): Promise<Known>
 
 const staff = (me: Me) => me.role === 'owner' || me.role === 'class';
 
-/** Validate one op against §6 and turn it into LWW upsert statements (no per-row queries). */
+/**
+ * Validate one op against §6 and turn it into LWW upsert statements (no per-row queries).
+ * Every statement is idempotent by its hlc guard (replaying an op writes nothing), so there is no
+ * seen-opId table: it cost 2 of the ~5 rows written per op on the D1 Free plan (P16).
+ */
 export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, known: Known): Built {
   if (!isObj(raw) || typeof raw.opId !== 'string' || raw.opId.length < 8 || raw.opId.length > 64) return rej('bad_op');
   if (raw.classId !== classId) return rej('class_mismatch');
   const op = raw as unknown as Op;
-  const id = op.opId;
   switch (op.kind) {
     case 'mark': {
       const p = parseMark(op.mark, classId);
@@ -36,11 +37,11 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
       if (!(staff(me) || (me.role === 'group' && grp === me.group))) return rej('forbidden');
       return { stmts: [db.prepare(
         `INSERT INTO marks (session_id, student_id, class_id, status, time, reason, "by", source, hlc, seq)
-         SELECT ?,?,?,?,?,?,?,?,?, ${SEQ} ${NOT_SEEN}
+         VALUES (?,?,?,?,?,?,?,?,?, ${SEQ})
          ON CONFLICT(session_id, student_id) DO UPDATE SET status=excluded.status, time=excluded.time,
            reason=excluded.reason, "by"=excluded."by", source=excluded.source, hlc=excluded.hlc, seq=excluded.seq
          WHERE excluded.hlc > marks.hlc AND marks.class_id = excluded.class_id`,
-      ).bind(m.sessionId, m.studentId, classId, m.status, m.time, m.reason, me.id, m.source, m.hlc, id), seen(db, id)] };
+      ).bind(m.sessionId, m.studentId, classId, m.status, m.time, m.reason, me.id, m.source, m.hlc)] };
     }
     case 'session': {
       const p = parseSession(op.session, classId);
@@ -56,9 +57,9 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
         : 'ON CONFLICT(id) DO NOTHING';
       return { stmts: [db.prepare(
         `INSERT INTO sessions (id, class_id, date, slot, mode, status, closed_at, closed_by, hlc, seq)
-         SELECT ?,?,?,?,?,?,?,?,?, ${SEQ} ${NOT_SEEN} ${conflict}`,
+         VALUES (?,?,?,?,?,?,?,?,?, ${SEQ}) ${conflict}`,
       ).bind(s.id, classId, s.date, s.slot, s.mode, s.status, s.status === 'closed' ? (s.closedAt ?? Date.now()) : null,
-        s.status === 'closed' ? me.id : null, s.hlc, id), seen(db, id)] };
+        s.status === 'closed' ? me.id : null, s.hlc)] };
     }
     case 'groupDone': {
       const p = parseGroupDone(op.groupDone, classId);
@@ -67,11 +68,11 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
       if (!(staff(me) || (me.role === 'group' && g.group === me.group))) return rej('forbidden');
       return { stmts: [db.prepare(
         `INSERT INTO groups_done (session_id, grp, class_id, done, "by", at, hlc, seq)
-         SELECT ?,?,?,?,?,?,?, ${SEQ} ${NOT_SEEN}
+         VALUES (?,?,?,?,?,?,?, ${SEQ})
          ON CONFLICT(session_id, grp) DO UPDATE SET done=excluded.done, "by"=excluded."by", at=excluded.at,
            hlc=excluded.hlc, seq=excluded.seq
          WHERE excluded.hlc > groups_done.hlc AND groups_done.class_id = excluded.class_id`,
-      ).bind(g.sessionId, g.group, classId, g.done ? 1 : 0, me.id, g.at, g.hlc, id), seen(db, id)] };
+      ).bind(g.sessionId, g.group, classId, g.done ? 1 : 0, me.id, g.at, g.hlc)] };
     }
     case 'student': {
       if (me.role !== 'owner') return rej('forbidden');
@@ -82,12 +83,12 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
       // device_pub / device_jkt are server-owned (set by /join, cleared by reset-device): never touched here.
       return { stmts: [db.prepare(
         `INSERT INTO students (id, class_id, name, grp, ord, seat, role_tag, archived, card_token, hlc, seq)
-         SELECT ?,?,?,?,?,?,?,?,?,?, ${SEQ} ${NOT_SEEN}
+         VALUES (?,?,?,?,?,?,?,?,?,?, ${SEQ})
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, grp=excluded.grp, ord=excluded.ord, seat=excluded.seat,
            role_tag=excluded.role_tag, archived=excluded.archived, card_token=excluded.card_token,
            hlc=excluded.hlc, seq=excluded.seq
          WHERE excluded.hlc > students.hlc AND students.class_id = excluded.class_id`,
-      ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.cardToken, s.hlc, id), seen(db, id)] };
+      ).bind(s.id, classId, s.name, s.group, s.order, s.seat, s.roleTag, s.archived ? 1 : 0, s.cardToken, s.hlc)] };
     }
     case 'class': {
       if (me.role !== 'owner') return rej('forbidden');
@@ -96,14 +97,12 @@ export function buildOp(db: D1Database, me: Me, classId: string, raw: unknown, k
       const c = p.ok;
       return { stmts: [db.prepare(
         `UPDATE classes SET name = ?, settings = ?, hlc = ?, seq = ${SEQ}
-         WHERE id = ? AND hlc < ? AND NOT EXISTS (SELECT 1 FROM seen_ops WHERE id = ?)`,
-      ).bind(c.name, c.settings, c.hlc, classId, c.hlc, id), seen(db, id)] };
+         WHERE id = ? AND hlc < ?`,
+      ).bind(c.name, c.settings, c.hlc, classId, c.hlc)] };
     }
     default:
       return rej('bad_op');
   }
 }
-
-const seen = (db: D1Database, id: string) => db.prepare('INSERT OR IGNORE INTO seen_ops (id, at) VALUES (?, ?)').bind(id, Date.now());
 
 export { bumpSeq };
