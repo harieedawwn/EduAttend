@@ -1,0 +1,26 @@
+/* Print view: hidden on screen; at print time the app is hidden and only this shows. Black on white, pt units. */
+#print-root { display: none; color: #000; background: #fff; font-size: 12pt; }
+.pv-top { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+.pv-top p, .pv-sign p, .pv-note, .pv-line { margin: 0; }
+.pv-title { text-align: center; font-size: 14pt; margin: 10px 0 4px; }
+.pv-line { text-align: center; margin-bottom: 8px; }
+.pv-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 11pt; }
+.pv-land .pv-table { font-size: 8pt; }
+.pv-table th, .pv-table td { border: 1px solid #555; padding: 1px 3px; text-align: center; line-height: 1.25; }
+.pv-table th, .pv-bold { font-weight: 700; background: #e5e7eb; }
+.pv-table td.pv-name, .pv-table td.pv-names { text-align: left; }
+.pv-names { white-space: pre-line; vertical-align: top; font-size: 10pt; }
+.pv-off { background: #e5e7eb; }
+.pv-P, .pv-K, .pv-T { font-weight: 700; }
+.pv-P { background: #dbeafe; } .pv-K { background: #fecaca; } .pv-T { background: #fef3c7; }
+.pv-note { margin-top: 4px; font-size: 10pt; }
+.pv-sign { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 10px; break-inside: avoid; }
+.pv-gap { height: 44px; }
+@media print {
+  html, body { background: #fff !important; }
+  body > *:not(#print-root) { display: none !important; }
+  #print-root { display: block; }
+  .pv-table thead { display: table-header-group; }
+  .pv-table tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

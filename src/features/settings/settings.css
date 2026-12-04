@@ -16,3 +16,4 @@
 .data-where { display: grid; gap: var(--s2); margin: 0 0 var(--s3); padding: 0; list-style: none; line-height: var(--lh-body); }
 .data-notice { margin: 0 0 var(--s3); padding: var(--s3); border-radius: var(--r-md); background: var(--bg); user-select: text; line-height: var(--lh-body); }
 .data-h { margin: var(--s4) 0 var(--s2); font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight); }
+.cs-school .field { padding: var(--s2) var(--s3); }

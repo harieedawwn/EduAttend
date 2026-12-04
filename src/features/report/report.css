@@ -15,3 +15,4 @@
 .rp-h { font-size: var(--fs-lg, 1.125rem); margin: var(--s5) 0 var(--s2); }
 .rp-sess { width: 100%; text-align: left; }
 .rp-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; user-select: text; }
+.ex-body { display: grid; gap: var(--s3); }

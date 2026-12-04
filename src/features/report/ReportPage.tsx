@@ -3,26 +3,24 @@ import { useMemo, useState } from 'react';
 import { Link, useRoute } from 'wouter';
 import { ArrowLeft, FileSpreadsheet } from 'lucide-react';
 import { vi } from '../../constants/vi';
-import { Button, useToast } from '../../ui';
+import { Button } from '../../ui';
 import { db } from '../../db/schema';
 import { hhmm, localDate } from '../../db/ids';
-import { saveFile } from '../../platform/saveFile';
 import { useLive } from '../home/useClasses';
 import { YEAR_MAX, YEAR_WARN } from '../../lib/attention';
 import { inPeriod } from '../../lib/enrolment';
 import { monthsWithSessions, monthStats, rate } from './stats';
 import { SessionView } from './SessionView';
+import { ExportDialog } from './ExportDialog';
 import type { Session } from '../../types/attendance';
 import './report.css';
 
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const parseKey = (k: string) => ({ year: Number(k.slice(0, 4)), month: Number(k.slice(5, 7)) });
 const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 export function ReportPage() {
   const [, p] = useRoute('/c/:id/report');
   const classId = p?.id ?? '';
-  const toast = useToast();
   const data = useLive(async () => {
     const [cls, students, sessions, marks, members] = await Promise.all([
       db.classes.get(classId),
@@ -35,8 +33,7 @@ export function ReportPage() {
   }, [classId]);
   const [pick, setPick] = useState<string>();
   const [open, setOpen] = useState<Session>();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [exportOpen, setExportOpen] = useState(false);
 
   const months = useMemo(() => monthsWithSessions(data?.sessions ?? [], localDate(), data?.cls.settings.schoolYearStart), [data?.sessions]);
   const key = pick ?? months[0] ?? localDate().slice(0, 7);
@@ -48,17 +45,6 @@ export function ReportPage() {
   const thcs = data.cls.settings.level === 'thcs_thpt';
   const who = new Map(data.members.map((m) => [m.id, m.name]));
 
-  const exportXlsx = async () => {
-    setBusy(true); setErr('');
-    try {
-      const { buildAttendanceWorkbook, xlsxFileName } = await import('./xlsx/attendanceWorkbook');
-      const bytes = buildAttendanceWorkbook({ ...data, year, month });
-      const r = await saveFile(xlsxFileName(data.cls.name, month, year), new Blob([bytes as BlobPart], { type: XLSX_MIME }), XLSX_MIME);
-      toast.show(r === 'open-in-browser' ? vi.report.openInBrowser : vi.report.exported);
-    } catch { setErr(vi.report.exportFailed); }
-    setBusy(false);
-  };
-
   return (
     <main className="page">
       <header className="top">
@@ -69,9 +55,8 @@ export function ReportPage() {
         <select className="input rp-month" value={key} aria-label={vi.report.pickMonth} onChange={(e) => setPick(e.target.value)}>
           {months.map((k) => <option key={k} value={k}>{vi.report.month(parseKey(k).month, parseKey(k).year)}</option>)}
         </select>
-        <Button onClick={exportXlsx} disabled={busy || !stats.rows.length || held === 0}><FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" /> {busy ? vi.report.exporting : vi.report.exportExcel}</Button>
+        <Button onClick={() => setExportOpen(true)} disabled={!stats.rows.length}><FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden="true" /> {vi.exportV2.open}</Button>
       </div>
-      {err && <p className="err" role="alert">{err}</p>}
       <p className="pp-note num">{vi.report.sessionsHeld(held)}</p>
 
       <div className="rp-wrap list">
@@ -108,6 +93,7 @@ export function ReportPage() {
           </button>
         ))}
       </div>
+      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} data={data} year={year} month={month} />
       <SessionView session={open} className={data.cls.name} students={open ? data.students.filter((s) => inPeriod(s, data.cls.createdAt, open.date, open.date)) : []} marks={data.marks} onClose={() => setOpen(undefined)} />
     </main>
   );

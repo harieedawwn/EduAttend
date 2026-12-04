@@ -40,21 +40,21 @@ describe('attendance workbook', () => {
   it('sheet names and print titles', () => {
     expect(p['xl/workbook.xml']).toContain('name="Tháng 12-2026"');
     expect(p['xl/workbook.xml']).toContain('name="Chi tiết vắng trễ"');
-    expect(p['xl/workbook.xml']).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="0">'Tháng 12-2026'!$4:$5</definedName>`);
+    expect(p['xl/workbook.xml']).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="0">'Tháng 12-2026'!$7:$8</definedName>`);
   });
   it('freeze panes, print setup, schema order', () => {
-    expect(s1).toContain('<pane xSplit="3" ySplit="5" topLeftCell="D6"');
-    expect(s1).toContain('orientation="landscape" fitToWidth="1" fitToHeight="0"');
+    expect(s1).toContain('<pane xSplit="3" ySplit="8" topLeftCell="D9"');
+    expect(s1).toContain('orientation="landscape" fitToWidth="1" fitToHeight="1"');
     expect(s1).toContain('<pageSetUpPr fitToPage="1"/>');
     const order = ['<sheetPr>', '<dimension', '<sheetViews>', '<sheetFormatPr', '<cols>', '<sheetData>', '<mergeCells', '<conditionalFormatting', '<printOptions', '<pageMargins', '<pageSetup'].map((t) => s1.indexOf(t));
     expect(order.every((v) => v >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
   it('totals are live formulas with a helper cell', () => {
-    expect(s1).toContain('<f>COUNTIF(D6:AH6,&quot;P&quot;)</f>');
-    expect(s1).toContain('<f>COUNTIF(D6:AH6,&quot;K&quot;)</f>');
-    expect(s1).toContain('<f>COUNTIF(D6:AH6,&quot;T&quot;)</f>');
-    expect(s1).toContain('IF($AO$3=0,&quot;&quot;,ROUND(($AO$3-AK6)/$AO$3*100,1))');
+    expect(s1).toContain('<f>COUNTIF(D9:AH9,&quot;P&quot;)</f>');
+    expect(s1).toContain('<f>COUNTIF(D9:AH9,&quot;K&quot;)</f>');
+    expect(s1).toContain('<f>COUNTIF(D9:AH9,&quot;T&quot;)</f>');
+    expect(s1).toContain('IF($AO$3=0,&quot;&quot;,ROUND(($AO$3-AK9)/$AO$3*100,1))');
     expect(s1).toContain('<col min="41" max="41" width="4" customWidth="1" hidden="1"/>');
   });
   it('year conditional format only for thcs/thpt', () => {
@@ -69,8 +69,9 @@ describe('attendance workbook', () => {
   });
   it('legend and teacher', () => {
     expect(s1).toContain('Ô trống: có mặt   P: nghỉ có phép   K: nghỉ không phép   T: đi trễ');
-    expect(s1).toContain('Giáo viên chủ nhiệm: Cô Lan');
-    expect(s1).toContain('Năm học 2026–2027');
+    expect(s1).toContain('Lớp 10A1 · Năm học 2026–2027 · GVCN Cô Lan');
+    expect(s1).toContain('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM');
+    expect(p['xl/worksheets/sheet1.xml']).toContain('Trang &amp;P/&amp;N');
   });
   it('detail sheet has filter and frozen header', () => {
     const s2 = p['xl/worksheets/sheet2.xml']!;

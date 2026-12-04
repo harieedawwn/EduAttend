@@ -11,3 +11,8 @@ export const setFontScale = (v: FontScale) => setMeta('fontScale', v);
 
 export const getSchool = async (): Promise<SchoolHeader> => ({ ...EMPTY_SCHOOL, ...(await getMeta<Partial<SchoolHeader>>('school', {})) });
 export const setSchool = (v: SchoolHeader) => setMeta('school', v);
+
+/** Font of exported files (spec v2 §6): Times New Roman by default, Arial as the option. */
+export type ExportFont = 'Times New Roman' | 'Arial';
+export const getExportFont = async (): Promise<ExportFont> => ((await getMeta<string>('exportFont', 'Times New Roman')) === 'Arial' ? 'Arial' : 'Times New Roman');
+export const setExportFont = (v: ExportFont) => setMeta('exportFont', v);

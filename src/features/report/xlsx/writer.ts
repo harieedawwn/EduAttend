@@ -27,7 +27,10 @@ export interface SheetSpec {
   freeze?: { cols: number; rows: number };
   autoFilter?: string;
   cf?: { sqref: string; rules: CfRule[] }[];
-  print?: { landscape: boolean; fitWidth: boolean; titleRows?: [number, number]; centerH?: boolean };
+  /** fitHeight: also fit to one page tall (≤ 50 students); footer: "Trang &P/&N" */
+  print?: { landscape: boolean; fitWidth: boolean; fitHeight?: boolean; titleRows?: [number, number]; centerH?: boolean; footer?: boolean };
+  /** veryHidden: cannot be unhidden from the Excel UI (the `_ea_meta` sheet) */
+  state?: 'veryHidden';
 }
 
 export function colLetter(n: number): string {
@@ -45,7 +48,7 @@ export const esc = (s: string) => s.replace(CTRL, '').replace(/&/g, '&amp;').rep
 export const safeSheetName = (n: string) => n.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31) || 'Sheet';
 
 export class Workbook {
-  private fonts: string[] = ['<font><sz val="10"/><name val="Arial"/></font>'];
+  private fonts: string[];
   private fills: string[] = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   private borders: string[] = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
   private numFmts: string[] = [];
@@ -54,6 +57,7 @@ export class Workbook {
   private dxfs: string[] = [];
   readonly sheets: SheetSpec[] = [];
   title = '';
+  constructor(readonly fontName: 'Times New Roman' | 'Arial' = 'Arial') { this.fonts = [`<font><sz val="10"/><name val="${fontName}"/></font>`]; }
 
   private idx(list: string[], xml: string) { const i = list.indexOf(xml); if (i >= 0) return i; list.push(xml); return list.length - 1; }
 
@@ -62,7 +66,7 @@ export class Workbook {
     const key = JSON.stringify(s);
     const hit = this.cache.get(key);
     if (hit !== undefined) return hit;
-    const font = this.idx(this.fonts, `<font>${s.bold ? '<b/>' : ''}<sz val="${s.size ?? 10}"/>${s.color ? `<color rgb="FF${s.color}"/>` : ''}<name val="Arial"/></font>`);
+    const font = this.idx(this.fonts, `<font>${s.bold ? '<b/>' : ''}<sz val="${s.size ?? 10}"/>${s.color ? `<color rgb="FF${s.color}"/>` : ''}<name val="${this.fontName}"/></font>`);
     const fill = s.fill ? this.idx(this.fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${s.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     const side = (n: string) => `<${n} style="thin"><color rgb="FF9CA3AF"/></${n}>`;
     const border = s.border ? this.idx(this.borders, `<border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border>`) : 0;
@@ -120,7 +124,8 @@ export class Workbook {
       + `<sheetData>${rowsXml.join('')}</sheetData>${sh.autoFilter ? `<autoFilter ref="${sh.autoFilter}"/>` : ''}`
       + `${sh.merges?.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${cf}`
       + `${p ? `<printOptions${p.centerH ? ' horizontalCentered="1"' : ''}/>` : ''}<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.3" footer="0.3"/>`
-      + `${p ? `<pageSetup paperSize="9" orientation="${p.landscape ? 'landscape' : 'portrait'}"${p.fitWidth ? ' fitToWidth="1" fitToHeight="0"' : ''}/>` : ''}</worksheet>`;
+      + `${p ? `<pageSetup paperSize="9" orientation="${p.landscape ? 'landscape' : 'portrait'}"${p.fitWidth ? ` fitToWidth="1" fitToHeight="${p.fitHeight ? 1 : 0}"` : ''}/>` : ''}`
+      + `${p?.footer ? `<headerFooter><oddFooter>${esc('&CTrang &P/&N')}</oddFooter></headerFooter>` : ''}</worksheet>`;
   }
 
   /** Returns the .xlsx bytes. */
@@ -135,7 +140,7 @@ export class Workbook {
       '_rels/.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`),
       'docProps/app.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>EduAttend</Application></Properties>`),
       'docProps/core.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(this.title)}</dc:title><dc:creator>EduAttend</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</dcterms:created></cp:coreProperties>`),
-      'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${names.map((nm, i) => `<sheet name="${esc(nm)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${defined ? `<definedNames>${defined}</definedNames>` : ''}</workbook>`),
+      'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${names.map((nm, i) => `<sheet name="${esc(nm)}" sheetId="${i + 1}"${this.sheets[i]!.state ? ` state="${this.sheets[i]!.state}"` : ''} r:id="rId${i + 1}"/>`).join('')}</sheets>${defined ? `<definedNames>${defined}</definedNames>` : ''}</workbook>`),
       'xl/_rels/workbook.xml.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${idx((i) => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`)}<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
       'xl/styles.xml': strToU8(this.stylesXml()),
     };
